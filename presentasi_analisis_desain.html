@@ -1,0 +1,3098 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Siap Siaga - Analisis dan Desain Sistem (Minggu ke-8 Capstone)</title>
+
+  <!-- Google Fonts: Space Grotesk, Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;700;900&display=swap"
+    rel="stylesheet">
+
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Leaflet CSS & JS for Live Interactive Map in Dispatcher Prototype -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #030712;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-hover: rgba(30, 41, 59, 0.92);
+      --accent-red: #ff334b;
+      --accent-red-glow: rgba(255, 51, 75, 0.45);
+      --accent-blue: #0088ff;
+      --accent-blue-glow: rgba(0, 136, 255, 0.45);
+      --accent-green: #10b981;
+      --accent-green-glow: rgba(16, 185, 129, 0.4);
+      --accent-amber: #f59e0b;
+      --accent-purple: #a855f7;
+      --accent-cyan: #06b6d4;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: rgba(255, 255, 255, 0.12);
+      --border-glow: rgba(0, 136, 255, 0.3);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      position: relative;
+    }
+
+    /* Ambient Canvas */
+    #ambient-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Laser Pointer Canvas */
+    #laser-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+    }
+
+    /* Deck Container */
+    .deck-container {
+      flex: 1;
+      position: relative;
+      margin-top: 0;
+      margin-bottom: 0;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 1.6rem 3.8rem;
+      display: none;
+      opacity: 0;
+      transform: translateX(35px) scale(0.98);
+      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-sizing: border-box;
+    }
+
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+
+    /* Animations */
+    .slide.active .anim-1 {
+      animation: fadeInUp 0.45s ease-out forwards 0.05s;
+      opacity: 0;
+    }
+
+    .slide.active .anim-2 {
+      animation: fadeInUp 0.45s ease-out forwards 0.15s;
+      opacity: 0;
+    }
+
+    .slide.active .anim-3 {
+      animation: fadeInUp 0.45s ease-out forwards 0.25s;
+      opacity: 0;
+    }
+
+    .slide.active .anim-4 {
+      animation: fadeInUp 0.45s ease-out forwards 0.35s;
+      opacity: 0;
+    }
+
+    .slide.active .anim-scale {
+      animation: scaleIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.12s;
+      opacity: 0;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes pulseGlow {
+
+      0%,
+      100% {
+        box-shadow: 0 0 15px rgba(255, 51, 75, 0.4);
+      }
+
+      50% {
+        box-shadow: 0 0 28px rgba(255, 51, 75, 0.85);
+      }
+    }
+
+    @keyframes pulseAura {
+      0% {
+        transform: scale(0.9);
+        opacity: 0.8;
+      }
+
+      50% {
+        transform: scale(1.4);
+        opacity: 0.2;
+      }
+
+      100% {
+        transform: scale(1.8);
+        opacity: 0;
+      }
+    }
+
+    /* Slide Typography */
+    .slide-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 0.3rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 182, 212, 0.12);
+      padding: 3px 10px;
+      border-radius: 9999px;
+      border: 1px solid rgba(6, 182, 212, 0.28);
+      width: fit-content;
+    }
+
+    .slide-title {
+      font-size: 1.95rem;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 0.9rem;
+      background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 75%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.8rem;
+      align-items: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.1rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.95rem;
+    }
+
+    /* Cards */
+    .tilt-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.1rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease-out, border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .tilt-card:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .card-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .icon-red {
+      background: rgba(255, 51, 75, 0.15);
+      color: var(--accent-red);
+      border: 1px solid rgba(255, 51, 75, 0.3);
+    }
+
+    .icon-blue {
+      background: rgba(0, 136, 255, 0.15);
+      color: var(--accent-blue);
+      border: 1px solid rgba(0, 136, 255, 0.3);
+    }
+
+    .icon-green {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--accent-green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .icon-amber {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .icon-purple {
+      background: rgba(168, 85, 247, 0.15);
+      color: var(--accent-purple);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+
+    .icon-cyan {
+      background: rgba(6, 182, 212, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: white;
+      margin-bottom: 0.3rem;
+      letter-spacing: -0.2px;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .card-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* Badges */
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .badge-done {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-now {
+      background: rgba(6, 182, 212, 0.18);
+      color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.4);
+    }
+
+    .badge-next {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-golden {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid #10b981;
+    }
+
+    .badge-cluster {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      border: 1px solid #f59e0b;
+    }
+
+    /* Gantt Chart Tracks */
+    .gantt-bar-wrap {
+      display: grid;
+      grid-template-columns: 190px 1fr 100px;
+      gap: 12px;
+      align-items: center;
+      font-size: 0.74rem;
+      padding: 5px 0;
+    }
+
+    .gantt-track {
+      background: rgba(255, 255, 255, 0.06);
+      height: 9px;
+      border-radius: 9999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .gantt-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* ERD Database Table Box */
+    .erd-table {
+      background: rgba(11, 17, 32, 0.95);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      font-size: 0.68rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .erd-head {
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 10px;
+      font-weight: 800;
+      color: white;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .erd-row {
+      padding: 3.5px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      display: flex;
+      justify-content: space-between;
+      color: #cbd5e1;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .erd-pk {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .erd-fk {
+      color: var(--accent-cyan);
+    }
+
+    /* Mockups */
+    .phone-mockup {
+      width: 175px;
+      height: 335px;
+      background: #090d16;
+      border: 6px solid #1e293b;
+      border-radius: 28px;
+      padding: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), 0 0 18px var(--accent-blue-glow);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .phone-screen {
+      flex: 1;
+      background: #030712;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      position: relative;
+      text-align: center;
+    }
+
+    .phone-mockup-compact {
+      width: 150px;
+      height: 275px;
+      background: #090d16;
+      border: 5px solid #1e293b;
+      border-radius: 22px;
+      padding: 6px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto 0.4rem;
+    }
+
+    .browser-mockup {
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .browser-header {
+      background: rgba(255, 255, 255, 0.04);
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .browser-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* Speaker Notes Drawer */
+    .speaker-drawer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(3, 7, 18, 0.96);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid var(--accent-cyan);
+      padding: 0.9rem 2.5rem;
+      z-index: 9999;
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .speaker-drawer.active {
+      transform: translateY(0);
+    }
+
+    /* Grid Thumbnail Modal */
+    .grid-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.95);
+      backdrop-filter: blur(24px);
+      z-index: 10000;
+      padding: 2.2rem 3.5rem;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .grid-modal.active {
+      display: block;
+    }
+
+    .thumb-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.1rem;
+    }
+
+    .thumb-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.85rem;
+      cursor: pointer;
+      font-size: 0.74rem;
+      transition: all 0.2s;
+    }
+
+    .thumb-card:hover {
+      border-color: var(--accent-cyan);
+      transform: scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 136, 255, 0.3);
+    }
+
+    /* Leaflet Dark Cyber Theme untuk OpenStreetMap Tiles (Bebas API Key & Tanpa Watermark) */
+    #dispatcher-leaflet-map .leaflet-tile-pane {
+      filter: brightness(0.62) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) !important;
+    }
+
+    /* Print Styles */
+    @media print {
+      .map-static-overlay {
+        display: block !important;
+        z-index: 9999 !important;
+      }
+
+      @page {
+        size: 16in 9in;
+        margin: 0;
+      }
+
+      body {
+        overflow: visible !important;
+        height: auto !important;
+        background: #030712 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      #ambient-canvas,
+      #laser-canvas,
+      .speaker-drawer,
+      .grid-modal,
+      .rotate-overlay {
+        display: none !important;
+      }
+
+      .deck-container {
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        opacity: 1 !important;
+        transform: none !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        height: 100vh !important;
+        padding: 2.2rem 4rem !important;
+        background: #030712 !important;
+      }
+
+      .anim-1,
+      .anim-2,
+      .anim-3,
+      .anim-4,
+      .anim-scale {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+      }
+    }
+
+    /* Mobile Landscape Overlay */
+    .rotate-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(3, 7, 18, 0.97);
+      backdrop-filter: blur(24px);
+      z-index: 99999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    @media screen and (orientation: portrait) and (max-width: 950px) {
+      .rotate-overlay {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Ambient Particle Canvas -->
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- Laser Pointer Canvas (Key: L) -->
+  <canvas id="laser-canvas"></canvas>
+
+  <!-- Rotate Device Prompt for Portrait Phones -->
+  <div id="rotate-device-overlay" class="rotate-overlay">
+    <div style="max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 1.1rem;">
+      <div
+        style="width: 70px; height: 70px; border-radius: 20px; background: rgba(0, 136, 255, 0.15); border: 1px solid rgba(0,136,255,0.4); display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--accent-cyan);">
+        <i class="fas fa-mobile-screen fa-rotate-by" style="--fa-rotate-angle: 90deg;"></i>
+      </div>
+      <h2 style="font-size: 1.3rem; font-family: 'Space Grotesk', sans-serif;">Putar HP ke Mode Lanskap</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">Untuk tampilan slide 16:9 yang
+        proporsional, silakan miringkan layar ponsel cerdas Anda ke posisi mendatar.</p>
+    </div>
+  </div>
+
+  <!-- Main Slide Deck (16 Slides) -->
+  <main class="deck-container">
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 1: COVER & IDENTITAS PROYEK                    -->
+    <!-- ==================================================== -->
+    <section class="slide active" id="slide-1"
+      data-notes="Salam pembuka. Sampaikan salam hormat kepada Dosen Pengampu Dr. Eng. Defry Hamdhana. Jelaskan bahwa presentasi Minggu ke-8 ini berfokus pada Analisis dan Desain Sistem Siap Siaga. Sebelum masuk ke bab analisis, kami akan memaparkan bukti penyelesaian konkret atas setiap saran dosen pada evaluasi ide Minggu ke-4 secara tuntas.">
+      <div class="grid-2">
+        <div>
+          <div class="slide-tag anim-1"><i class="fas fa-compass-drafting"></i> CAPSTONE PROJECT • MINGGU KE-8</div>
+          <h1 class="slide-title anim-2" style="font-size: 3.1rem; line-height: 1.1;">Analisis & Desain Sistem</h1>
+          <p class="anim-3"
+            style="font-size: 1.16rem; font-weight: 800; color: var(--accent-cyan); margin-bottom: 0.7rem; letter-spacing: -0.3px;">
+            Siap Siaga: Platform Pelaporan Insiden & Tanggap Darurat Cepat Terpadu Berbasis Lokasi Nyata (GPS) dan
+            Multi-Media
+          </p>
+
+
+          <div class="anim-4" style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+            <div
+              style="background: rgba(255,255,255,0.05); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.78rem;">
+              <span style="color: var(--text-muted);">Dosen Pengampu:</span> <strong>Dr. Eng. Defry Hamdhana</strong>
+            </div>
+            <div
+              style="background: rgba(255,255,255,0.05); padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.78rem;">
+              <span style="color: var(--text-muted);">Tim Pengembang:</span> <strong>4 Orang Spesialis</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visual Dual Showcase: Mobile + Web Radar Preview -->
+        <div class="anim-scale" style="display: flex; gap: 16px; align-items: center; justify-content: center;">
+          <!-- Mini Phone Mockup (Flutter Siap Siaga Warga) -->
+          <div class="phone-mockup"
+            style="transform: rotate(-3deg); box-shadow: 0 20px 45px rgba(0,0,0,0.7), 0 0 25px rgba(239, 68, 68, 0.25);">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:8px 6px;">
+              <!-- Dynamic Island & Status Bar -->
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; font-size:6px; color:#94a3b8; margin-bottom:4px; padding:0 2px;">
+                <span style="font-weight:700; color:white;">10:42</span>
+                <div
+                  style="width:28px; height:6px; background:#000; border-radius:10px; border:0.5px solid rgba(255,255,255,0.15);">
+                </div>
+                <div style="display:flex; align-items:center; gap:2px; font-size:5.5px;">
+                  <i class="fas fa-signal"></i>
+                  <i class="fas fa-wifi"></i>
+                  <i class="fas fa-battery-full" style="color:#10b981;"></i>
+                </div>
+              </div>
+
+              <!-- App Header & Mode Anonim Badge -->
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:0 2px;">
+                <div style="display:flex; align-items:center; gap:3px;">
+                  <div
+                    style="width:12px; height:12px; border-radius:3px; background:linear-gradient(135deg, #06b6d4, #0088ff); display:flex; align-items:center; justify-content:center; color:white; font-size:6.5px;">
+                    <i class="fas fa-shield-halved"></i>
+                  </div>
+                  <span
+                    style="font-size:7px; font-weight:800; color:white; font-family:'Space Grotesk',sans-serif;">Siap
+                    Siaga</span>
+                </div>
+                <span
+                  style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.35); color:#34d399; font-size:4.8px; font-weight:800; padding:1px 4px; border-radius:3px;">
+                  <i class="fas fa-user-shield"></i> Anonim UU PDP
+                </span>
+              </div>
+
+              <!-- Main SOS Action Centerpiece -->
+              <div
+                style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; position:relative;">
+                <!-- Pulsing Aura Radar Ring -->
+                <div
+                  style="position:absolute; width:80px; height:80px; border-radius:50%; background:rgba(239,68,68,0.18); animation:pulseAura 2s infinite;">
+                </div>
+
+                <!-- Circular SOS Button -->
+                <div
+                  style="position:relative; z-index:2; width:68px; height:68px; border-radius:50%; background:linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; box-shadow:0 0 20px rgba(239,68,68,0.8), inset 0 2px 4px rgba(255,255,255,0.4); border:2px solid rgba(255,255,255,0.3);">
+                  <i class="fas fa-tower-broadcast" style="font-size:15px; margin-bottom:2px;"></i>
+                  <span style="font-size:10px; font-weight:900; letter-spacing:0.8px;">S.O.S</span>
+                </div>
+
+                <!-- Safety Abort Badge -->
+                <div
+                  style="margin-top:6px; background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.35); padding:1.5px 6px; border-radius:4px; font-size:5px; font-weight:800; color:#fbbf24; display:flex; align-items:center; gap:3px;">
+                  <i class="fas fa-hand"></i> Safety Abort 3 Detik
+                </div>
+              </div>
+
+              <!-- 3 Kategori Cepat Laporkan -->
+              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; margin:6px 0;">
+                <div
+                  style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:3px 2px; border-radius:4px; text-align:center;">
+                  <i class="fas fa-truck-medical" style="color:#10b981; font-size:7px;"></i>
+                  <div style="font-size:4.5px; color:#cbd5e1; font-weight:700; margin-top:1px;">Medis</div>
+                </div>
+                <div
+                  style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:3px 2px; border-radius:4px; text-align:center;">
+                  <i class="fas fa-fire-extinguisher" style="color:#ef4444; font-size:7px;"></i>
+                  <div style="font-size:4.5px; color:#cbd5e1; font-weight:700; margin-top:1px;">Damkar</div>
+                </div>
+                <div
+                  style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); padding:3px 2px; border-radius:4px; text-align:center;">
+                  <i class="fas fa-car-burst" style="color:#f59e0b; font-size:7px;"></i>
+                  <div style="font-size:4.5px; color:#cbd5e1; font-weight:700; margin-top:1px;">Laka</div>
+                </div>
+              </div>
+
+              <!-- GPS Footer Sensor -->
+              <div
+                style="background:rgba(0,136,255,0.1); border:1px solid rgba(0,136,255,0.25); border-radius:5px; padding:2.5px 5px; font-size:5px; color:#38bdf8; display:flex; justify-content:space-between; align-items:center;">
+                <span><i class="fas fa-satellite-dish fa-spin"></i> GPS Locked (Akurasi &lt; 5m)</span>
+                <span style="color:#a7f3d0; font-family:'JetBrains Mono',monospace;">Lhokseumawe</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mini Browser Mockup (Web GIS Dispatcher Real Map) -->
+          <div class="browser-mockup"
+            style="width:250px; height:295px; transform: rotate(2deg); box-shadow: 0 20px 45px rgba(0,0,0,0.7), 0 0 30px rgba(0, 136, 255, 0.22);">
+            <div class="browser-header">
+              <div class="browser-dot" style="background:#ef4444;"></div>
+              <div class="browser-dot" style="background:#f59e0b;"></div>
+              <div class="browser-dot" style="background:#10b981;"></div>
+              <span
+                style="font-size:7.5px; color:#93c5fd; margin-left:6px; font-family:'JetBrains Mono',monospace;">web.siapsiaga.id
+                &bull; Dispatcher Radar</span>
+            </div>
+            <div
+              style="flex:1; background:#070b14; padding:6px; display:flex; flex-direction:column; gap:5px; position:relative; overflow:hidden;">
+              <!-- Header Top Bar -->
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; font-size:6.5px; font-weight:800;">
+                <span style="color:#f59e0b; display:flex; align-items:center; gap:3px;">
+                  <i class="fas fa-circle-dot fa-beat" style="color:#ef4444;"></i> LIVE RADAR SPASIAL
+                </span>
+                <span class="badge-status badge-golden" style="font-size:5.5px; padding:1.5px 5px;">
+                  <i class="fas fa-stopwatch"></i> ETA 2.8m (SPM &lt; 10m)
+                </span>
+              </div>
+
+              <!-- Peta Nyata Lhokseumawe dengan Marker & Garis Rute -->
+              <div
+                style="flex:1; min-height:165px; background:#070c18 url('assets/img/map_dispatcher_dark.png') center/cover no-repeat; border-radius:6px; border:1px solid rgba(255,255,255,0.12); position:relative; overflow:hidden;">
+
+                <!-- Garis Rute Respon Taktis Putus-putus -->
+                <svg style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;">
+                  <line x1="28%" y1="74%" x2="52%" y2="52%" stroke="#34d399" stroke-width="2.5" stroke-dasharray="5,4"
+                    opacity="0.9" />
+                  <line x1="52%" y1="52%" x2="68%" y2="34%" stroke="#34d399" stroke-width="2.5" stroke-dasharray="5,4"
+                    opacity="0.9" />
+                </svg>
+
+                <!-- Marker 1: Ambulans PMI (POS-EMS-01) -->
+                <div
+                  style="position:absolute; left:28%; top:74%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                  <div
+                    style="background:#10b981; color:white; width:17px; height:17px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:8px; border:1.2px solid white; box-shadow:0 0 8px rgba(0,0,0,0.8);">
+                    <i class="fas fa-truck-medical"></i>
+                  </div>
+                  <div
+                    style="background:rgba(15,23,42,0.92); color:white; padding:1px 3px; border-radius:2px; font-size:4.8px; font-weight:800; white-space:nowrap; margin-top:1.5px; border:0.8px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                    POS-EMS-01
+                  </div>
+                </div>
+
+                <!-- Marker 2: Pos Polsek / Kepolisian (POS-POL-01) -->
+                <div
+                  style="position:absolute; left:52%; top:52%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                  <div
+                    style="background:#06b6d4; color:white; width:17px; height:17px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:8px; border:1.2px solid white; box-shadow:0 0 8px rgba(0,0,0,0.8);">
+                    <i class="fas fa-shield-halved"></i>
+                  </div>
+                  <div
+                    style="background:rgba(15,23,42,0.92); color:white; padding:1px 3px; border-radius:2px; font-size:4.8px; font-weight:800; white-space:nowrap; margin-top:1.5px; border:0.8px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                    POS-POL-01
+                  </div>
+                </div>
+
+                <!-- Marker 3: TKP Insiden #INC-081 Lakalantas -->
+                <div
+                  style="position:absolute; left:68%; top:34%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                  <div
+                    style="position:absolute; top:-3px; width:24px; height:24px; border-radius:50%; background:rgba(239,68,68,0.5); animation:pulseAura 1.5s infinite;">
+                  </div>
+                  <div
+                    style="position:relative; z-index:2; background:#ef4444; color:white; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:8.5px; border:1.2px solid white; box-shadow:0 0 10px rgba(239,68,68,0.8);">
+                    <i class="fas fa-triangle-exclamation"></i>
+                  </div>
+                  <div
+                    style="position:relative; z-index:2; background:rgba(15,23,42,0.95); color:#fca5a5; padding:1px 4px; border-radius:2px; font-size:5px; font-weight:800; white-space:nowrap; margin-top:1.5px; border:0.8px solid #ef4444; font-family:'JetBrains Mono',monospace;">
+                    🚨 #INC-081 (Klaster 2 Saksi)
+                  </div>
+                </div>
+
+                <!-- Badge Atas Peta: Status Klaster -->
+                <div
+                  style="position:absolute; top:3px; right:3px; background:rgba(15,23,42,0.9); border:1px solid rgba(245,158,11,0.5); color:#fbbf24; padding:1px 4px; border-radius:3px; font-size:4.8px; font-weight:800;">
+                  <i class="fas fa-layer-group"></i> Anti-Duplikasi &lt; 150m
+                </div>
+              </div>
+
+              <!-- Bottom Bar Info Armada -->
+              <div
+                style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); padding:3px 6px; border-radius:4px; font-size:5.5px; color:#94a3b8; display:flex; justify-content:space-between; align-items:center;">
+                <span>Armada Siaga: <strong style="color:white;">4 Pos Stasiun</strong></span>
+                <span style="color:#34d399; font-weight:700;"><i class="fas fa-satellite-dish"></i> Sinkronisasi GIS
+                  Aktif</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 2: RESOLUSI SARAN DOSEN 1 (TIMELINE PROYEK)    -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-2"
+      data-notes="Paparkan tindak lanjut Saran Dosen 1: Di M4 Bapak Dosen mencatat ketiadaan jadwal terukur. Hari ini kami jawab dengan Roadmap Agile-Scrum 14 Minggu terbagi atas 3 Milestone tegas: Riset (M1-M4), Desain SRS & Arsitektur (M5-M8 hari ini), dan Eksekusi Sprint Koding (M9-M14) hingga Sidang Akhir.">
+      <div class="slide-tag anim-1"><i class="fas fa-clipboard-check"></i> RESOLUSI EVALUASI M4 • SARAN 1 DARI 4</div>
+      <h2 class="slide-title anim-2">Saran Dosen 1: Kepastian Jadwal Kerja &amp; Roadmap 16 Minggu</h2>
+
+      <!-- Jawaban & Bukti Penyelesaian -->
+      <div class="grid-2 anim-4" style="grid-template-columns: 1fr 1fr; gap: 1.2rem;">
+        <!-- Kiri: Penjelasan 3 Milestone Metodologis -->
+        <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+          <div class="tilt-card" style="padding: 0.75rem; border-left: 3px solid var(--accent-green);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:white; font-size:0.83rem;"><i class="fas fa-flag"
+                  style="color:var(--accent-green);"></i> Milestone 1: Fondasi Riset (M1 – M4)</strong>
+              <span class="badge-status badge-done"><i class="fas fa-check"></i> Selesai</span>
+            </div>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">
+              Survei masalah pelaporan darurat, riset waktu kritis medis <em>Golden Hour</em> WHO, serta
+              pemaparan ide awal.
+            </p>
+          </div>
+
+          <div class="tilt-card"
+            style="padding: 0.75rem; border-left: 3px solid var(--accent-cyan); background: rgba(6,182,212,0.06);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:white; font-size:0.83rem;"><i class="fas fa-compass-drafting"
+                  style="color:var(--accent-cyan);"></i> Milestone 2: Analisis &amp; Desain (M5 – M8)</strong>
+              <span class="badge-status badge-now"><i class="fas fa-location-crosshairs fa-spin"></i> Hari Ini
+                (M8)</span>
+            </div>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">
+              Menganalisis &amp; merancang sistem yang diperlukan dan membuat prototipe aplikasi mobile serta web
+              command center.
+            </p>
+          </div>
+
+          <div class="tilt-card" style="padding: 0.75rem; border-left: 3px solid var(--accent-purple);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:white; font-size:0.83rem;"><i class="fas fa-rocket"
+                  style="color:var(--accent-amber);"></i> Milestone 3: Eksekusi Kode &amp; Uji (M9 – M16)</strong>
+              <span class="badge-status badge-next"><i class="fas fa-forward"></i> Sprint 1–3</span>
+            </div>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:3px;">
+              Pengembangan sistem menjadi aplikasi dan pengujian sistem agar siap untuk digunakan.
+            </p>
+          </div>
+        </div>
+
+        <!-- Kanan: Visual Gantt Track 14 Minggu -->
+        <div class="tilt-card"
+          style="padding: 0.85rem 1.1rem; display:flex; flex-direction:column; justify-content:center;">
+          <div
+            style="font-size:0.8rem; font-weight:800; color:white; margin-bottom:0.6rem; display:flex; justify-content:space-between;">
+            <span><i class="fas fa-timeline" style="color:var(--accent-cyan);"></i> Visualisasi Linimasa 16
+              Minggu</span>
+            <span style="color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;">Progress: 50%</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:0.45rem;">
+            <div class="gantt-bar-wrap">
+              <span style="color:white; font-weight:700;">M1 – M3 (Riset &amp; Kasus)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill" style="width:100%; background:var(--accent-green);"></div>
+              </div>
+              <span class="badge-status badge-done"><i class="fas fa-check"></i> Selesai</span>
+            </div>
+
+            <div class="gantt-bar-wrap">
+              <span style="color:#a5f3fc; font-weight:800;">M4 (Pemaparan Ide)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill" style="width:100%; background:var(--accent-green);"></div>
+              </div>
+              <span class="badge-status badge-done"><i class="fas fa-check"></i> M-1 Tuntas</span>
+            </div>
+
+            <div class="gantt-bar-wrap">
+              <span style="color:white; font-weight:700;">M5 – M7 (Analisis SRS &amp; DB)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill" style="width:100%; background:var(--accent-green);"></div>
+              </div>
+              <span class="badge-status badge-done"><i class="fas fa-check"></i> Selesai</span>
+            </div>
+
+            <div class="gantt-bar-wrap"
+              style="background:rgba(6,182,212,0.12); padding:3px 6px; border-radius:6px; border:1px solid rgba(6,182,212,0.35);">
+              <span style="color:var(--accent-cyan); font-weight:800;"><i class="fas fa-bullseye"></i> M8 (Desain
+                Sistem)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill"
+                  style="width:100%; background:linear-gradient(90deg, var(--accent-green), var(--accent-cyan));"></div>
+              </div>
+              <span class="badge-status badge-now">HARI INI (M8)</span>
+            </div>
+
+            <div class="gantt-bar-wrap">
+              <span style="color:var(--text-muted);">M9 – M13 (Sprint Koding 1–3)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill" style="width:0%; background:var(--accent-amber);"></div>
+              </div>
+              <span class="badge-status badge-next">Fase Lanjutan</span>
+            </div>
+
+            <div class="gantt-bar-wrap">
+              <span style="color:var(--text-muted);">M14 – M16 (Testing &amp; Sidang)</span>
+              <div class="gantt-track">
+                <div class="gantt-fill" style="width:0%; background:var(--accent-amber);"></div>
+              </div>
+              <span class="badge-status badge-next">Sidang Akhir</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 3: RESOLUSI SARAN DOSEN 2 (PEMBAGIAN TUGAS)    -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-3"
+      data-notes="Paparkan tindak lanjut Saran Dosen 2: Di M4 Bapak Dosen menanyakan pembagian peran tim 4 orang agar tidak saling tumpang tindih. Hari ini kami tunjukkan struktur tim berbasis 4 pilar spesialisasi: Project Leader & Backend, Frontend Web Dispatcher, Mobile Engineer Flutter, serta QA & Dokumentasi teknis.">
+      <div class="slide-tag anim-1"><i class="fas fa-clipboard-check"></i> RESOLUSI EVALUASI M4 • SARAN 2 DARI 4</div>
+      <h2 class="slide-title anim-2">Saran Dosen 2: Struktur Tim &amp; Pembagian Tugas</h2>
+
+      <!-- Jawaban: 4 Spesialisasi Anggota Tim -->
+      <div class="grid-4 anim-4">
+        <!-- Anggota 1 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-cyan); text-align:center;">
+          <div class="card-icon icon-cyan" style="margin: 0 auto 6px;"><i class="fas fa-crown"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block;">Project Leader &amp; Backend</strong>
+          <small
+            style="color:var(--accent-cyan); font-weight:700; font-size:0.69rem; display:block; margin-bottom:6px;">API
+            &amp; Database Architecture</small>
+          <p class="card-desc" style="font-size:0.71rem; text-align:left;">
+            • Perancangan skema relasional MySQL<br>
+            • RESTful API PHP &amp; autentikasi pos<br>
+            • Algoritma clustering &amp; kalkulator ETA<br>
+            • Koordinasi sprint mingguan tim
+          </p>
+        </div>
+
+        <!-- Anggota 2 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue); text-align:center;">
+          <div class="card-icon icon-blue" style="margin: 0 auto 6px;"><i class="fas fa-desktop"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block;">Frontend Web &amp; UI/UX</strong>
+          <small
+            style="color:var(--accent-blue); font-weight:700; font-size:0.69rem; display:block; margin-bottom:6px;">Web
+            GIS Command Center</small>
+          <p class="card-desc" style="font-size:0.71rem; text-align:left;">
+            • Desain prototipe antarmuka di Figma<br>
+            • Peta radar spasial interaktif Leaflet GIS<br>
+            • Visualisasi pos siaga &amp; audio sirine darurat<br>
+            • Dashboard analitik eksekutif Super Admin
+          </p>
+        </div>
+
+        <!-- Anggota 3 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-green); text-align:center;">
+          <div class="card-icon icon-green" style="margin: 0 auto 6px;"><i class="fas fa-mobile-screen"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block;">Mobile App &amp; UI/UX</strong>
+          <small
+            style="color:var(--accent-green); font-weight:700; font-size:0.69rem; display:block; margin-bottom:6px;">Flutter
+            Native Warga &amp; Petugas</small>
+          <p class="card-desc" style="font-size:0.71rem; text-align:left;">
+            • Tombol panik SOS &amp; timer batal 3 detik<br>
+            • Penguncian sensor GPS hardware (&plusmn;5m)<br>
+            • In-App Live Camera Lock (anti-galeri)<br>
+            • Aplikasi lapangan <code>siapsiaga_officer</code>
+          </p>
+        </div>
+
+        <!-- Anggota 4 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-amber); text-align:center;">
+          <div class="card-icon icon-amber" style="margin: 0 auto 6px;"><i class="fas fa-vial-circle-check"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block;">QA Tester &amp; Documenter</strong>
+          <small
+            style="color:var(--accent-amber); font-weight:700; font-size:0.69rem; display:block; margin-bottom:6px;">Quality
+            Assurance &amp; SRS/SDD</small>
+          <p class="card-desc" style="font-size:0.71rem; text-align:left;">
+            • Penyusunan dokumen teknis SRS &amp; SDD<br>
+            • Perancangan skenario Black-box testing<br>
+            • Pengujian beban latensi API (&le; 500ms)<br>
+            • Kuesioner uji penerimaan pengguna (UAT)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 4: RESOLUSI SARAN DOSEN 3 (KEMITRAAN INSTANSI) -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-4"
+      data-notes="Paparkan tindak lanjut Saran Dosen 3: Di M4 Bapak Dosen mempertanyakan apakah realistis menggandeng instansi dinas dalam proyek Capstone. Hari ini kami jawab: Kemitraan difokuskan pada Validasi SOP Lapangan dan UAT oleh petugas (Damkar, Ambulans 119, dan Kepolisian/Satlantas), bukan birokrasi MoU yang berat. Sistem siap bridging lewat arsitektur Quad-Agency berstandar REST API ke Diskominfo 112.">
+      <div class="slide-tag anim-1"><i class="fas fa-clipboard-check"></i> RESOLUSI EVALUASI M4 • SARAN 3 DARI 4</div>
+      <h2 class="slide-title anim-2">Saran Dosen 3: Strategi Kemitraan &amp; Blueprint Adopsi Pemda</h2>
+
+      <!-- Kotak Catatan Kritis Dosen -->
+
+      <!-- Jawaban: Blueprint Quad-Agency & Bentuk Kemitraan Realistis -->
+      <div class="grid-4 anim-4">
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-red);">
+          <div class="card-icon icon-red"><i class="fas fa-fire-extinguisher"></i></div>
+          <div class="card-title">Dinas Damkar</div>
+          <p class="card-desc">Penanganan kebakaran permukiman/lahan, evakuasi korban terkurung, dan pelepasan korban
+            kecelakaan yang terjepit di kendaraan.</p>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-blue);">
+          <div class="card-icon icon-blue"><i class="fas fa-truck-medical"></i></div>
+          <div class="card-title">RSUD</div>
+          <p class="card-desc">Gawat darurat medis kecelakaan jalan raya, penugasan ambulans siaga, dan pertolongan
+            pertama dalam batas kritis <em>Golden Hour</em> (&lt; 10 menit).</p>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-purple);">
+          <div class="card-icon icon-purple"><i class="fas fa-shield-halved"></i></div>
+          <div class="card-title">Kepolisian (Polsek / Satlantas)</div>
+          <p class="card-desc">Penanganan kecelakaan lalu lintas (laka lantas), pengamanan TKP darurat, respon cepat
+            kriminalitas, serta kesiagaan pos pengamanan wilayah (Polsek &amp; Satlantas).</p>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-cyan);">
+          <div class="card-icon icon-cyan"><i class="fas fa-tower-broadcast"></i></div>
+          <div class="card-title">Diskominfo</div>
+          <p class="card-desc">Pusat kendali integrasi panggilan darurat kota, infrastruktur server, dan penyediaan
+            jalur <em>REST API bridging</em> ke Nomor Tunggal 112.</p>
+        </div>
+
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 5: RESOLUSI SARAN DOSEN 4 (PRIVASI DATA UU PDP)-->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-5"
+      data-notes="Paparkan tindak lanjut Saran Dosen 4: Di M4 Bapak Dosen menyoroti aspek hukum fitur anonim agar tidak melanggar privasi atau disalahgunakan untuk fitnah. Hari ini kami buktikan kepatuhan penuh terhadap UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) lewat 4 pilar teknis: Minimasi Data, Pseudo-Anonymity SHA-256, Kontrol Akses RBAC, dan Kebijakan Penghapusan Otomatis 30 Hari.">
+      <div class="slide-tag anim-1"><i class="fas fa-clipboard-check"></i> RESOLUSI EVALUASI M4 • SARAN 4 DARI 4</div>
+      <h2 class="slide-title anim-2">Saran Dosen 4: Aspek Hukum Privasi Data Pelapor (UU PDP No. 27/2022)</h2>
+
+      <!-- Kotak Catatan Kritis Dosen -->
+
+      <!-- Jawaban: 4 Pilar Kepatuhan UU PDP -->
+      <div class="grid-4 anim-4">
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-cyan); text-align:center;">
+          <div class="card-icon icon-cyan" style="margin:0 auto 8px;"><i class="fas fa-filter-circle-dollar"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block; margin-bottom:4px;">1. Minimasi Data</strong>
+          <p class="card-desc">Sistem hanya mengumpulkan data esensial TKP (koordinat GPS dan foto bukti). <strong>Tanpa
+              NIK, nomor KTP, atau Kartu Keluarga</strong> saat warga melapor dalam mode anonim.</p>
+        </div>
+
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-purple); text-align:center;">
+          <div class="card-icon icon-purple" style="margin:0 auto 8px;"><i class="fas fa-fingerprint"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block; margin-bottom:4px;">2. Pseudo-Anonymity</strong>
+          <p class="card-desc">Identitas perangkat disamarkan satu arah menggunakan algoritma
+            <code>SHA-256(UUID + Salt)</code>. Pelapor aman dari ancaman pelaku, namun sistem tetap bisa memblokir
+            pengirim spam.
+          </p>
+        </div>
+
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue); text-align:center;">
+          <div class="card-icon icon-blue" style="margin:0 auto 8px;"><i class="fas fa-lock"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block; margin-bottom:4px;">3. Kontrol Akses
+            (RBAC)</strong>
+          <p class="card-desc">Foto kondisi dan detail laporan hanya dapat dilihat petugas dispatcher resmi yang
+            bertugas. Publik luas hanya dapat melihat sebaran titik kerawanan kota (<em>Heatmap</em>).</p>
+        </div>
+
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-amber); text-align:center;">
+          <div class="card-icon icon-amber" style="margin:0 auto 8px;"><i class="fas fa-trash-can-clock"></i></div>
+          <strong style="color:white; font-size:0.86rem; display:block; margin-bottom:4px;">4. Auto-Purge
+            Policy</strong>
+          <p class="card-desc">Berkas foto kejadian yang telah selesai ditangani otomatis terhapus permanen setelah 30
+            hari audit untuk menjaga privasi korban dan saksi mata.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 6: ANALISIS KEBUTUHAN SISTEM (SRS & NFR)       -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-6"
+      data-notes="Setelah seluruh 4 masukan dosen selesai dijawab, sekarang kita masuk ke bab inti: Analisis dan Desain Sistem. Paparkan 6 kebutuhan fungsional (FR) dan 4 metrik kebutuhan non-fungsional (NFR). Tekankan bahwa fitur baru seperti tombol batal 3 detik, clustering 150 meter, radar pemantauan pos dinas, dan metrik Golden Hour telah dianalisis secara matematis dan terstruktur.">
+      <div class="slide-tag anim-1"><i class="fas fa-cubes"></i> ANALISIS SISTEM • TAHAP 1</div>
+      <h2 class="slide-title anim-2">Analisis Kebutuhan Sistem: 6 Functional Requirements (FR) &amp; NFR</h2>
+
+      <div class="grid-2 anim-3" style="grid-template-columns: 1.15fr 0.85fr; gap: 1.2rem;">
+        <!-- Panel Fungsional: 6 FR dalam 2-Kolom Grid Kartu Taktis -->
+        <div class="tilt-card" style="padding: 0.8rem 1rem; display:flex; flex-direction:column;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span
+                style="background:rgba(0,136,255,0.15); border:1px solid rgba(0,136,255,0.3); color:var(--accent-cyan); padding:2px 7px; border-radius:4px; font-size:0.65rem; font-weight:800; font-family:'JetBrains Mono',monospace;">
+                SRS MODULES
+              </span>
+              <strong style="color: white; font-size: 0.86rem;"><i class="fas fa-list-check"
+                  style="color:var(--accent-cyan);"></i> 6 Kebutuhan Fungsional (FR)</strong>
+            </div>
+            <span style="font-size:0.62rem; color:var(--accent-green); font-weight:700;"><i
+                class="fas fa-circle-check"></i> Prioritas Tinggi (P1)</span>
+          </div>
+
+          <!-- 6 Kartu FR dalam Grid 2 Kolom -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; flex:1;">
+            <!-- FR-01 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #ef4444; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#ef4444; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-tower-broadcast"></i> FR-01</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">Warga</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Tombol SOS &amp; Transmisi
+                Instan</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">Memungkinkan
+                warga mengirimkan sinyal bahaya beserta koordinat presisi hanya dalam satu klik.</p>
+            </div>
+
+            <!-- FR-02 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #f59e0b; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#f59e0b; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-clock-rotate-left"></i> FR-02</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">Safety</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Hitung Mundur Batal 3 Detik</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">Berfungsi sebagai
+                mekanisme fail-safe berupa jeda animasi dan getaran untuk mencegah laporan palsu akibat salah tekan
+                sebelum data terkirim.</p>
+            </div>
+
+            <!-- FR-03 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #06b6d4; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#06b6d4; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-layer-group"></i> FR-03</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">Algoritma</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Smart Clustering (&lt; 150m)</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">algoritma yang
+                berfungsi untuk menggabungkan laporan dari banyak saksi di area dan kategori yang sama menjadi satu
+                laporan guna menghindari redundansi.</p>
+            </div>
+
+            <!-- FR-04 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #0088ff; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#0088ff; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-map-location-dot"></i> FR-04</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">GIS Web</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Peta Radar GIS Pos Siaga</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">Antarmuka
+                pemantauan spasial berbasis Leaflet GIS di command center yang menampilkan sebaran pos stasiun dinas
+                resmi.</p>
+            </div>
+
+            <!-- FR-05 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #10b981; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#10b981; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-stopwatch"></i> FR-05</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">SPM</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Metrik Golden Hour &amp; Rute</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">Menghitung
+                kalkulasi rute tercepat dan estimasi waktu tempuh armada ke lokasi kejadian agar tetap berada dalam
+                koridor waktu kritis di bawah 10 menit.</p>
+            </div>
+
+            <!-- FR-06 -->
+            <div
+              style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid #a855f7; padding: 6px 8px; border-radius: 6px; display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span
+                  style="color:#a855f7; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;"><i
+                    class="fas fa-id-badge"></i> FR-06</span>
+                <span class="badge-status badge-done" style="font-size:0.48rem; padding:1px 3px;">Petugas</span>
+              </div>
+              <strong style="color:white; font-size:0.71rem; line-height:1.2;">Autentikasi Multi-Pos Dinas</strong>
+              <p style="color:var(--text-muted); font-size:0.59rem; margin:2px 0 0; line-height:1.35;">Memvalidasi akses
+                petugas lapangan berdasarkan kode pos unit dinas, NIP/NRP, kata sandi, serta pembagian peran
+                regu.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Non-Fungsional Visual Metric Gauges (4 NFR) -->
+        <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+          <div class="tilt-card"
+            style="padding: 0.65rem 0.95rem; border-left: 3.5px solid var(--accent-cyan); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; gap:5px; margin-bottom:1px;">
+                <span
+                  style="color:var(--accent-cyan); font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;">NFR-01</span>
+                <small style="color:var(--text-muted); font-size:0.64rem; text-transform:uppercase;">Waktu Respon REST
+                  API</small>
+              </div>
+              <div style="font-size:1.15rem; font-weight:900; font-family:'Space Grotesk',sans-serif; color:white;">
+                &le; 500 Milidetik
+              </div>
+              <small style="font-size:0.58rem; color:#94a3b8; display:block; margin-top:1px;">Tolok ukur uji beban
+                latensi server pada jaringan 4G/LTE (ISO/IEC 25010).</small>
+            </div>
+            <div class="card-icon icon-cyan" style="margin-bottom:0; width:38px; height:38px; font-size:1rem;"><i
+                class="fas fa-bolt"></i></div>
+          </div>
+
+          <div class="tilt-card"
+            style="padding: 0.65rem 0.95rem; border-left: 3.5px solid var(--accent-green); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; gap:5px; margin-bottom:1px;">
+                <span
+                  style="color:#34d399; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;">NFR-02</span>
+                <small style="color:var(--text-muted); font-size:0.64rem; text-transform:uppercase;">Target Respon
+                  Golden Hour</small>
+              </div>
+              <div style="font-size:1.15rem; font-weight:900; font-family:'Space Grotesk',sans-serif; color:#34d399;">
+                &le; 10 Menit <span style="font-size:0.75rem; font-weight:700; color:#a7f3d0;">(SPM Kemenkes)</span>
+              </div>
+              <small style="font-size:0.58rem; color:#94a3b8; display:block; margin-top:1px;">Batas kritis penanganan
+                darurat pra-rumah sakit untuk keselamatan nyawa.</small>
+            </div>
+            <div class="card-icon icon-green" style="margin-bottom:0; width:38px; height:38px; font-size:1rem;"><i
+                class="fas fa-stopwatch"></i></div>
+          </div>
+
+          <div class="tilt-card"
+            style="padding: 0.65rem 0.95rem; border-left: 3.5px solid var(--accent-amber); display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; gap:5px; margin-bottom:1px;">
+                <span
+                  style="color:#f59e0b; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;">NFR-03</span>
+                <small style="color:var(--text-muted); font-size:0.64rem; text-transform:uppercase;">Radius
+                  Pengelompokan</small>
+              </div>
+              <div style="font-size:1.15rem; font-weight:900; font-family:'Space Grotesk',sans-serif; color:#fbbf24;">
+                &le; 150 Meter <span style="font-size:0.75rem; font-weight:700; color:#fde68a;">(Haversine)</span>
+              </div>
+              <small style="font-size:0.58rem; color:#94a3b8; display:block; margin-top:1px;">Ambang batas agregasi
+                saksi di TKP sama guna eliminasi tiket ganda.</small>
+            </div>
+            <div class="card-icon icon-amber" style="margin-bottom:0; width:38px; height:38px; font-size:1rem;"><i
+                class="fas fa-layer-group"></i></div>
+          </div>
+
+          <div class="tilt-card"
+            style="padding: 0.65rem 0.95rem; border-left: 3.5px solid #a855f7; display:flex; align-items:center; justify-content:space-between;">
+            <div>
+              <div style="display:flex; align-items:center; gap:5px; margin-bottom:1px;">
+                <span
+                  style="color:#c084fc; font-weight:800; font-size:0.62rem; font-family:'JetBrains Mono',monospace;">NFR-04</span>
+                <small style="color:var(--text-muted); font-size:0.64rem; text-transform:uppercase;">Presisi Koordinat
+                  GNSS</small>
+              </div>
+              <div style="font-size:1.15rem; font-weight:900; font-family:'Space Grotesk',sans-serif; color:white;">
+                &plusmn; 5 Meter <span style="font-size:0.75rem; font-weight:700; color:#e9d5ff;">(Hardware GPS)</span>
+              </div>
+              <small style="font-size:0.58rem; color:#94a3b8; display:block; margin-top:1px;">Akurasi penentuan titik
+                insiden secara akurat pada peta GIS Leaflet.</small>
+            </div>
+            <div class="card-icon icon-purple" style="margin-bottom:0; width:38px; height:38px; font-size:1rem;"><i
+                class="fas fa-location-crosshairs"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Strip Standar & Regulasi -->
+      <div class="tilt-card anim-4"
+        style="margin-top: 0.85rem; padding: 0.6rem 1.1rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.73rem; background: rgba(0, 136, 255, 0.08); border-color: rgba(0, 136, 255, 0.3);">
+        <span><i class="fas fa-scale-balanced" style="color:var(--accent-cyan);"></i> <strong>Kesesuaian Standar
+            Rekayasa Perangkat Lunak:</strong> Dekomposisi 6 FR &amp; 4 NFR memenuhi kriteria ISO/IEC 25010 (Kinerja
+          &amp; Keandalan) serta SPM Tanggap Darurat Permendagri No. 114/2018.</span>
+        <span class="badge-status badge-done"><i class="fas fa-check-double"></i> SRS Compliant</span>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 7: USE CASE & PEMODELAN AKTOR                  -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-7"
+      data-notes="Jelaskan 4 aktor sistem: Warga Pelapor di mobile, Petugas Dispatcher di web command center, Petugas Lapangan di aplikasi mobile siapsiaga_officer, serta Super Admin di dashboard analitik. Setiap aktor memiliki batasan hak akses yang tegas sesuai fungsinya.">
+      <div class="slide-tag anim-1"><i class="fas fa-network-wired"></i> ANALISIS SISTEM • TAHAP 2</div>
+      <h2 class="slide-title anim-2">User Role &amp; Diagram Use Case</h2>
+
+      <div class="grid-4 anim-3">
+        <!-- Aktor 1: Warga -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-red);">
+          <div class="card-icon icon-red"><i class="fas fa-person-walking-dashed-line-arrow-right"></i></div>
+          <div class="card-title">1. Warga (Pelapor)</div>
+          <p class="card-desc">Pengguna awam yang berada di lokasi kejadian darurat.</p>
+          <div style="margin-top: 0.5rem; font-size: 0.7rem; color: #cbd5e1; line-height: 1.45;">
+            • Tombol Panik SOS 1-Klik<br>
+            • Pembatalan Cepat 3 Detik<br>
+            • Foto Kamera TKP Langsung<br>
+            • Pelacakan Live Status Respon
+          </div>
+        </div>
+
+        <!-- Aktor 2: Dispatcher -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue);">
+          <div class="card-icon icon-blue"><i class="fas fa-headset"></i></div>
+          <div class="card-title">2. Operator</div>
+          <p class="card-desc">Operator terpusat di Command Center 24/7.</p>
+          <div style="margin-top: 0.5rem; font-size: 0.7rem; color: #cbd5e1; line-height: 1.45;">
+            • Peta Radar GIS &amp; Titik Bahaya<br>
+            • Deteksi Tiket Klaster (&lt; 150m)<br>
+            • Pemilihan Pos Unit Terdekat<br>
+            • Audit Waktu Respon Golden Hour
+          </div>
+        </div>
+
+        <!-- Aktor 3: Petugas Lapangan -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-green);">
+          <div class="card-icon icon-green"><i class="fas fa-truck-fast"></i></div>
+          <div class="card-title">3. Petugas Lapangan</div>
+          <p class="card-desc">Regu reaksi cepat (Damkar, Ambulans, dan Kepolisian).</p>
+          <div style="margin-top: 0.5rem; font-size: 0.7rem; color: #cbd5e1; line-height: 1.45;">
+            • Login Pos Dinas &amp; Peran Regu<br>
+            • Notifikasi Penugasan TKP Baru<br>
+            • Update Status: Meluncur / Tiba<br>
+            • Unggah Bukti Penanganan Selesai
+          </div>
+        </div>
+
+        <!-- Aktor 4: Super Admin -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-amber);">
+          <div class="card-icon icon-amber"><i class="fas fa-chart-line"></i></div>
+          <div class="card-title">4. Super Admin (Pemda)</div>
+          <p class="card-desc">Pimpinan daerah &amp; pengawas kinerja penanggulangan.</p>
+          <div style="margin-top: 0.5rem; font-size: 0.7rem; color: #cbd5e1; line-height: 1.45;">
+            • Dashboard KPI Respon Rata-rata<br>
+            • Analisis Heatmap Spasial Kota<br>
+            • Audit Log Forensik Tiap Tiket<br>
+            • Ekspor Dokumen Resmi CSV/PDF
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 8: ACTIVITY DIAGRAM (PIPELINE ALUR SISTEM)     -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-8"
+      data-notes="Jelaskan alur aktivitas sistem 4 tahap secara berurutan: Warga menekan SOS dengan timer batal 3 detik, server backend memproses pengelompokan clustering jika jarak di bawah 150 meter, dispatcher memverifikasi dan mengarahkan rute Golden Hour, hingga petugas lapangan menyelesaikan penanganan di lokasi.">
+      <div class="slide-tag anim-1"><i class="fas fa-arrows-split-up-and-left"></i> ANALISIS SISTEM • TAHAP 3</div>
+      <h2 class="slide-title anim-2">Alur Kerja Sistem (Workflow)</h2>
+
+      <div class="grid-4 anim-3">
+        <!-- Tahap 1 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-red);">
+          <div class="badge-status badge-done" style="margin-bottom: 6px;">TAHAP 1: WARGA</div>
+          <strong style="color:white; font-size:0.83rem; display:block; margin-bottom:4px;">Pelaporan &amp; Timer
+            Batal</strong>
+          <p class="card-desc">Pelapor menekan tombol panik SOS. Sistem menjalankan <strong>countdown 3 detik</strong>.
+            Pelapor dapat membatalkan jika salah tekan; bila waktu habis, sistem otomatis mengambil koordinat posisi
+            pelapor.</p>
+        </div>
+
+        <!-- Tahap 2 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue);">
+          <div class="badge-status badge-now" style="margin-bottom: 6px;">TAHAP 2: SERVER</div>
+          <strong style="color:white; font-size:0.83rem; display:block; margin-bottom:4px;">Backend &amp;
+            Clustering</strong>
+          <p class="card-desc">Koordinat tadi akan terkeirim ke web operator. Jika ada >=2 laporan yang masing masing
+            jarak
+            antara laporan &lt;150 akan di gabung menjadi satu laporan dengan Algoritma Haversine guna mencegah
+            armada ganda.</p>
+        </div>
+
+        <!-- Tahap 3 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-amber);">
+          <div class="badge-status badge-next" style="margin-bottom: 6px;">TAHAP 3: Operator</div>
+          <strong style="color:white; font-size:0.83rem; display:block; margin-bottom:4px;">Disposisi Golden
+            Hour</strong>
+          <p class="card-desc">Alarm sirene berbunyi di monitor radar CS. Lalu sistem menghitung rute tercepat dan
+            estimasi
+            waktu tiba (<strong>ETA &lt; 10 Menit</strong>). CS menugaskan pos unit terdekat.</p>
+        </div>
+
+        <!-- Tahap 4 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-green);">
+          <div class="badge-status badge-done" style="margin-bottom: 6px;">TAHAP 4: PETUGAS</div>
+          <strong style="color:white; font-size:0.83rem; display:block; margin-bottom:4px;">Respon &amp;
+            Penutupan</strong>
+          <p class="card-desc">Petugas menerima disposisi di aplikasi mobile, mengonfirmasi status perjalanan
+            (<strong>Meluncur &bull; Tiba di TKP</strong>), menangani insiden, lalu mengunggah foto penyelesaian.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 9: ARSITEKTUR SISTEM (3-TIER ARCHITECTURE)     -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-9"
+      data-notes="Tegaskan bahwa arsitektur 3-tier ini dirancang sangat modular, ringan, dan mandiri tanpa biaya lisensi: Presentation Tier memuat aplikasi Flutter dan Web Leaflet, Application Tier memuat PHP REST API dengan Engine Clustering dan Golden Hour, serta Data Tier memuat basis data MySQL terindeks spasial.">
+      <div class="slide-tag anim-1"><i class="fas fa-layer-group"></i> DESAIN SISTEM • TAHAP 4</div>
+      <h2 class="slide-title anim-2">Arsitektur Sistem 3-Tier</h2>
+
+      <div class="grid-3 anim-3">
+        <!-- Tier 1 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-cyan);">
+          <div class="card-icon icon-cyan"><i class="fas fa-display"></i></div>
+          <div class="card-title">1. Antarmuka Klien</div>
+          <small
+            style="color:var(--accent-cyan); font-weight:700; font-size:0.68rem; display:block; margin-bottom:6px;">Sisi
+            Klien (Mobile &amp; Web)</small>
+          <div
+            style="font-size:0.72rem; color:#cbd5e1; line-height:1.45; display:flex; flex-direction:column; gap:4px;">
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Flutter App
+                Warga:</strong> Tombol SOS cepat, hitung mundur pembatalan 3 detik, dan penguncian kamera langsung
+              (anti-galeri).</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Flutter App
+                Petugas:</strong> Otentikasi pos unit, penerimaan penugasan darurat, dan pembaruan status penanganan
+              TKP.</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Web Command
+                Radar CS :</strong> Peta radar spasial real-time, pelacakan armada yang patroli, dan notifikasi
+              sirine darurat.</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Web Super
+                Admin:</strong> Dashboard metrik performa (KPI), visualisasi peta kerawanan (heatmap), dan ekspor
+              laporan resmi.</div>
+          </div>
+        </div>
+
+        <!-- Tier 2 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue);">
+          <div class="card-icon icon-blue"><i class="fas fa-server"></i></div>
+          <div class="card-title">2. Backend, Logika, dan API</div>
+          <small
+            style="color:var(--accent-blue); font-weight:700; font-size:0.68rem; display:block; margin-bottom:6px;">Logika
+            Bisnis &amp; RESTful API</small>
+          <div
+            style="font-size:0.72rem; color:#cbd5e1; line-height:1.45; display:flex; flex-direction:column; gap:4px;">
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>REST API
+                Controller:</strong> Menyediakan rute endpoint transmisi data berformat JSON yang ringan dan responsif.
+            </div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Haversine
+                Engine:</strong> Mengelompokkan laporan insiden secara otomatis dalam radius (&lt; 150m).</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Golden Hour
+                Calculator:</strong> Menghitung jarak terpendek dan estimasi waktu tiba armada.
+            </div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Security
+                Filter:</strong> Sanitasi berkas unggahan, validasi akses peran, dan penyamaran identitas pelapor.</div>
+          </div>
+        </div>
+
+        <!-- Tier 3 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-green);">
+          <div class="card-icon icon-green"><i class="fas fa-database"></i></div>
+          <div class="card-title">3. Penyimpanan Data Spasial</div>
+          <small
+            style="color:var(--accent-green); font-weight:700; font-size:0.68rem; display:block; margin-bottom:6px;">Basis
+            Data Relasional &amp; Spasial</small>
+          <div
+            style="font-size:0.72rem; color:#cbd5e1; line-height:1.45; display:flex; flex-direction:column; gap:4px;">
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>MySQL
+                Relational:</strong> Menyimpan data terstruktur untuk entitas insiden, unit stasiun petugas, dan profil
+              petugas operasional.</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Indeks Spasial
+                Koordinat:</strong> Optimasi kueri titik koordinat guna mempercepat pencarian radius dan penugasan pos
+              terdekat.</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Audit Trail
+                Log:</strong> Pencatatan kronologis waktu respons penanganan di setiap fase SOP secara transparan.</div>
+            <div style="background:rgba(255,255,255,0.03); padding:4px 8px; border-radius:6px;">• <strong>Media
+                Storage:</strong> Pengelolaan berkas bukti foto TKP dengan penghapusan otomatis permanen setelah 30
+              hari.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 10: ERD DATABASE SCHEMA                        -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-10"
+      data-notes="Tunjukkan skema tabel basis data relasional: tabel incidents dengan flag is_clustered dan audit trail 5 fase; tabel stations untuk pos stasiun resmi; tabel officers untuk autentikasi petugas lapangan; serta tabel incident_logs untuk rekam jejak forensik.">
+      <div class="slide-tag anim-1"><i class="fas fa-table-cells"></i> DESAIN SISTEM • TAHAP 5</div>
+      <h2 class="slide-title anim-2">Skema Basis Data Relasional: Pemodelan Data & Audit Trail</h2>
+
+      <div class="grid-4 anim-3">
+        <!-- Tabel 1: incidents -->
+        <div class="erd-table">
+          <div class="erd-head"><i class="fas fa-table" style="color:var(--accent-red);"></i> incidents</div>
+          <div class="erd-row erd-pk"><span>id (PK)</span> <span>INT AUTO</span></div>
+          <div class="erd-row"><span>incident_code</span> <span>VARCHAR(20)</span></div>
+          <div class="erd-row"><span>category</span> <span>ENUM</span></div>
+          <div class="erd-row"><span>latitude, longitude</span> <span>DECIMAL(10,8)</span></div>
+          <div class="erd-row"><span>status</span> <span>ENUM</span></div>
+          <div class="erd-row erd-fk"><span>is_clustered</span> <span>BOOLEAN</span></div>
+          <div class="erd-row"><span>witness_count</span> <span>INT DEFAULT 1</span></div>
+          <div class="erd-row erd-fk"><span>station_code</span> <span>VARCHAR(20)</span></div>
+          <div class="erd-row"><span>created_at</span> <span>DATETIME</span></div>
+          <div class="erd-row"><span>resolved_at</span> <span>DATETIME</span></div>
+        </div>
+
+        <!-- Tabel 2: stations -->
+        <div class="erd-table">
+          <div class="erd-head"><i class="fas fa-table" style="color:var(--accent-cyan);"></i> stations</div>
+          <div class="erd-row erd-pk"><span>station_code (PK)</span> <span>VARCHAR(20)</span></div>
+          <div class="erd-row"><span>station_name</span> <span>VARCHAR(100)</span></div>
+          <div class="erd-row"><span>agency_type</span> <span>ENUM</span></div>
+          <div class="erd-row"><span>address</span> <span>TEXT</span></div>
+          <div class="erd-row"><span>latitude, longitude</span> <span>DECIMAL(10,8)</span></div>
+          <div class="erd-row"><span>phone_hotline</span> <span>VARCHAR(20)</span></div>
+          <div class="erd-row"><span>assigned_units</span> <span>INT</span></div>
+          <div class="erd-row"><span>is_active</span> <span>BOOLEAN</span></div>
+        </div>
+
+        <!-- Tabel 3: officers -->
+        <div class="erd-table">
+          <div class="erd-head"><i class="fas fa-table" style="color:var(--accent-green);"></i> officers</div>
+          <div class="erd-row erd-pk"><span>officer_id (PK)</span> <span>INT AUTO</span></div>
+          <div class="erd-row erd-fk"><span>station_code (FK)</span> <span>VARCHAR(20)</span></div>
+          <div class="erd-row"><span>nip_nrp</span> <span>VARCHAR(30)</span></div>
+          <div class="erd-row"><span>officer_name</span> <span>VARCHAR(100)</span></div>
+          <div class="erd-row"><span>role</span> <span>ENUM(Danru,...)</span></div>
+          <div class="erd-row"><span>shift</span> <span>ENUM(Pagi,Malam)</span></div>
+          <div class="erd-row"><span>password_hash</span> <span>VARCHAR(255)</span></div>
+          <div class="erd-row"><span>is_online</span> <span>BOOLEAN</span></div>
+        </div>
+
+        <!-- Tabel 4: incident_logs -->
+        <div class="erd-table">
+          <div class="erd-head"><i class="fas fa-table" style="color:var(--accent-amber);"></i> incident_logs</div>
+          <div class="erd-row erd-pk"><span>log_id (PK)</span> <span>INT AUTO</span></div>
+          <div class="erd-row erd-fk"><span>incident_id (FK)</span> <span>INT</span></div>
+          <div class="erd-row erd-fk"><span>officer_id (FK)</span> <span>INT</span></div>
+          <div class="erd-row"><span>action_status</span> <span>VARCHAR(50)</span></div>
+          <div class="erd-row"><span>notes</span> <span>TEXT</span></div>
+          <div class="erd-row"><span>resolution_photo</span> <span>VARCHAR(255)</span></div>
+          <div class="erd-row"><span>recorded_at</span> <span>DATETIME</span></div>
+        </div>
+      </div>
+
+      <div class="tilt-card anim-4"
+        style="margin-top: 1rem; padding: 0.65rem 1.1rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem;">
+        <span><i class="fas fa-key" style="color:var(--accent-amber);"></i> <strong>Integritas Relasional
+            Terjamin:</strong> Kunci relasi 1:N antar tabel mendukung pencatatan audit 5 fase operasional SOP dan
+          kepatuhan SPM 10 menit.</span>
+        <span class="badge-status badge-done"><i class="fas fa-bolt"></i> Latensi Query &lt; 80ms</span>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 11: PROTOTIPE MOBILE 1 (WARGA - FLUTTER)       -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-11"
+      data-notes="Paparkan 5 layar alur utama aplikasi warga yang telah diimplementasikan di Flutter (siapsiaga_app): 1) Beranda Siaga dengan tombol panik darurat SOS 1-sentuh; 2) Layar Safety Abort Timer 3 detik untuk mencegah salah tekan dan laporan palsu; 3) Pemilihan Kategori Darurat terstruktur (Medis, Kebakaran, Laka Lantas, Kriminalitas, Aktivitas Mencurigakan); 4) Form lapor insiden dengan proteksi privasi Mode Anonim UU PDP dan in-app camera lock anti-galeri; serta 5) Pelacakan live timeline status armada penolong dengan kepatuhan metrik Golden Hour SPM di bawah 10 menit.">
+      <div class="slide-tag anim-1"><i class="fab fa-flutter"></i> PROTOTYPE SISTEM 1A • APLIKASI MOBILE WARGA (FLUTTER)
+      </div>
+      <h2 class="slide-title anim-2">Prototype Mobile: Aplikasi Warga</h2>
+
+      <div class="anim-3" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.65rem;">
+        <!-- Layar 1: Beranda SOS -->
+        <div class="tilt-card"
+          style="padding: 0.6rem 0.45rem; border-top: 3.5px solid var(--accent-red); text-align: center;">
+          <span
+            style="font-size:0.66rem; font-weight:800; color:var(--accent-red); display:block; margin-bottom:4px;">1.
+            Beranda &amp; Tombol SOS</span>
+          <div class="phone-mockup-compact" style="width:142px; height:275px; margin: 0 auto 0.4rem;">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:6px 5px;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; font-size:5.5px; color:var(--text-muted); margin-bottom:3px;">
+                <span style="font-weight:700; color:white;">10:45</span>
+                <span style="color:#34d399; font-weight:700;"><i class="fas fa-satellite"></i> GPS &plusmn;5m</span>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                <span style="font-size:6.8px; font-weight:800; color:white;">Siap Siaga Warga</span>
+                <span
+                  style="background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.35); color:#34d399; font-size:4.5px; font-weight:800; padding:1px 3px; border-radius:2px;">Anonim
+                  PDP</span>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                <div
+                  style="width:56px; height:56px; border-radius:50%; background:linear-gradient(135deg, #ef4444, #991b1b); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-size:8.5px; font-weight:900; box-shadow:0 0 16px rgba(239,68,68,0.75); border:1.5px solid rgba(255,255,255,0.3); animation:pulseGlow 2s infinite;">
+                  <i class="fas fa-tower-broadcast" style="font-size:13px; margin-bottom:1px;"></i>
+                  <span>SOS</span>
+                </div>
+                <small style="font-size:5.2px; color:#cbd5e1; margin-top:5px; font-weight:700;">Sinyal Bahaya
+                  1-Sentuh</small>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:2.5px; margin-top:3px;">
+                <div
+                  style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); padding:2px 1px; border-radius:3px; font-size:4.8px; color:#fca5a5; font-weight:700; text-align:center;">
+                  🚑 Medis
+                </div>
+                <div
+                  style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); padding:2px 1px; border-radius:3px; font-size:4.8px; color:#fed7aa; font-weight:700; text-align:center;">
+                  🚒 Damkar
+                </div>
+                <div
+                  style="background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.3); padding:2px 1px; border-radius:3px; font-size:4.8px; color:#67e8f9; font-weight:700; text-align:center;">
+                  🚓 Polisi
+                </div>
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.72rem; color:white; display:block;"></strong>
+          <small style="font-size:0.62rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 2: Countdown 3 Detik Batal -->
+        <div class="tilt-card"
+          style="padding: 0.6rem 0.45rem; border-top: 3.5px solid var(--accent-amber); text-align: center;">
+          <span
+            style="font-size:0.66rem; font-weight:800; color:var(--accent-amber); display:block; margin-bottom:4px;">2.
+            Hitung Mundur 3 detik</span>
+          <div class="phone-mockup-compact" style="width:142px; height:275px; margin: 0 auto 0.4rem;">
+            <div class="phone-screen" style="background:#0f172a; display:flex; flex-direction:column; padding:6px 5px;">
+              <div
+                style="font-size:6px; font-weight:800; color:var(--accent-amber); margin-bottom:2px; text-transform:uppercase;">
+                Transmisi Koordinat...
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+                <div
+                  style="width:52px; height:52px; border-radius:50%; border:2px dashed var(--accent-amber); display:flex; align-items:center; justify-content:center; background:rgba(245,158,11,0.12); box-shadow:0 0 12px rgba(245,158,11,0.25);">
+                  <span
+                    style="font-size:19px; font-weight:900; color:white; font-family:'Space Grotesk',sans-serif;">3</span>
+                </div>
+                <span style="font-size:5.2px; color:#fed7aa; margin-top:5px; text-align:center; line-height:1.3;">
+                  Mengirim titik GPS dalam 3 detik...
+                </span>
+              </div>
+              <div
+                style="background:linear-gradient(135deg, #ef4444, #dc2626); border:1px solid rgba(255,255,255,0.3); padding:4px; border-radius:5px; font-size:5.2px; color:white; font-weight:900; box-shadow:0 0 8px rgba(239,68,68,0.5);">
+                <i class="fas fa-hand"></i> BATALKAN (Anti-Salah Tekan)
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.72rem; color:white; display:block;"></strong>
+          <small style="font-size:0.62rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 3: Pemilihan Kategori Darurat (NEW) -->
+        <div class="tilt-card" style="padding: 0.6rem 0.45rem; border-top: 3.5px solid #a855f7; text-align: center;">
+          <span style="font-size:0.66rem; font-weight:800; color:#c084fc; display:block; margin-bottom:4px;">3.
+            PILIH KATEGORI</span>
+          <div class="phone-mockup-compact" style="width:142px; height:275px; margin: 0 auto 0.4rem;">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:5px 4.5px; text-align:left;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                <span style="font-size:6px; font-weight:800; color:white;"><i class="fas fa-chevron-left"
+                    style="font-size:4.5px;"></i> Langkah 1: Jenis Darurat</span>
+                <span
+                  style="background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; font-size:4.5px; font-weight:800; padding:1px 3px; border-radius:2px;">Step
+                  1/2</span>
+              </div>
+              <div
+                style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); padding:2px 3px; border-radius:3px; font-size:4.5px; color:#34d399; margin-bottom:3px; display:flex; align-items:center; gap:2.5px;">
+                <i class="fas fa-shield-halved" style="font-size:4.8px;"></i> Mode Anonim: <strong>AKTIF (UU
+                  PDP)</strong>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:2.5px; flex:1;">
+                <div
+                  style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:2px 3.5px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="color:#a7f3d0; font-size:5.2px; display:block;"><i class="fas fa-star-of-life"
+                        style="color:#34d399;"></i> Medis &amp; Ambulans</strong>
+                    <span style="color:#94a3b8; font-size:4.2px;">Gawat darurat, serangan jantung</span>
+                  </div>
+                  <i class="fas fa-chevron-right" style="font-size:4px; color:#a7f3d0;"></i>
+                </div>
+                <div
+                  style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); padding:2px 3.5px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="color:#fca5a5; font-size:5.2px; display:block;"><i class="fas fa-fire"
+                        style="color:#ef4444;"></i> Kebakaran</strong>
+                    <span style="color:#94a3b8; font-size:4.2px;">Api membesar, korsleting</span>
+                  </div>
+                  <i class="fas fa-chevron-right" style="font-size:4px; color:#fca5a5;"></i>
+                </div>
+                <div
+                  style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); padding:2px 3.5px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="color:#fed7aa; font-size:5.2px; display:block;"><i class="fas fa-car-burst"
+                        style="color:#f59e0b;"></i> Kecelakaan Lalu Lintas</strong>
+                    <span style="color:#94a3b8; font-size:4.2px;">Tabrakan motor/mobil, korban</span>
+                  </div>
+                  <i class="fas fa-chevron-right" style="font-size:4px; color:#fed7aa;"></i>
+                </div>
+                <div
+                  style="background:rgba(59,130,246,0.12); border:1px solid rgba(59,130,246,0.35); padding:2px 3.5px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="color:#93c5fd; font-size:5.2px; display:block;"><i class="fas fa-shield-cat"
+                        style="color:#3b82f6;"></i> Kriminalitas &amp; Polisi</strong>
+                    <span style="color:#94a3b8; font-size:4.2px;">Begal, ancaman kekerasan</span>
+                  </div>
+                  <i class="fas fa-chevron-right" style="font-size:4px; color:#93c5fd;"></i>
+                </div>
+                <div
+                  style="background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); padding:2px 3.5px; border-radius:3px; display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="color:#d8b4fe; font-size:5.2px; display:block;"><i class="fas fa-user-secret"
+                        style="color:#a855f7;"></i> Aktivitas Mencurigakan</strong>
+                    <span style="color:#94a3b8; font-size:4.2px;">Kerumunan malam meresahkan</span>
+                  </div>
+                  <i class="fas fa-chevron-right" style="font-size:4px; color:#d8b4fe;"></i>
+                </div>
+              </div>
+              <div
+                style="margin-top:auto; background:rgba(0,136,255,0.2); border:1px solid rgba(0,136,255,0.4); color:#93c5fd; font-size:4.8px; font-weight:800; padding:2px; border-radius:3px; text-align:center;">
+                Pilih Kategori ➔ Lanjut Foto TKP
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.72rem; color:white; display:block;"></strong>
+          <small style="font-size:0.62rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 4: Form Lapor & Kamera TKP -->
+        <div class="tilt-card"
+          style="padding: 0.6rem 0.45rem; border-top: 3.5px solid var(--accent-cyan); text-align: center;">
+          <span
+            style="font-size:0.66rem; font-weight:800; color:var(--accent-cyan); display:block; margin-bottom:4px;">4.
+            KAMERA LOCK &amp; PRIVASI</span>
+          <div class="phone-mockup-compact" style="width:142px; height:275px; margin: 0 auto 0.4rem;">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:6px 5px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                <span style="font-size:6px; font-weight:800; color:var(--accent-cyan);">Form Lapor Insiden</span>
+                <span
+                  style="background:rgba(6,182,212,0.2); border:1px solid rgba(6,182,212,0.4); color:#67e8f9; font-size:4.5px; font-weight:800; padding:1px 3px; border-radius:2px;">Step
+                  2/2</span>
+              </div>
+              <div
+                style="height:58px; background:#111827; border:1px dashed rgba(6,182,212,0.4); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); font-size:5px; position:relative; overflow:hidden;">
+                <i class="fas fa-camera" style="font-size:11px; color:var(--accent-cyan); margin-bottom:2px;"></i>
+                <span style="color:#e2e8f0; font-weight:700;">In-App Camera Lock</span>
+                <span style="font-size:4.5px; color:#94a3b8;">Watermark GPS Anti-Galeri</span>
+              </div>
+              <div
+                style="background:rgba(255,255,255,0.04); padding:2px 4px; border-radius:4px; font-size:5px; color:#cbd5e1; text-align:left; margin:3px 0;">
+                <div><i class="fas fa-location-dot" style="color:var(--accent-cyan);"></i> Lat: 5.1802, Lng: 97.1420
+                </div>
+                <div style="margin-top:1px; display:flex; justify-content:space-between; align-items:center;">
+                  <span>Mode Anonim UU PDP</span>
+                  <span style="color:var(--accent-green); font-weight:800;">[AKTIF ✓]</span>
+                </div>
+              </div>
+              <div
+                style="margin-top:auto; background:var(--accent-blue); color:white; font-size:5.2px; font-weight:900; padding:3.5px; border-radius:4px; box-shadow:0 0 8px rgba(0,136,255,0.4);">
+                KIRIM LAPORAN SEKARANG
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.72rem; color:white; display:block;"></strong>
+          <small style="font-size:0.62rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 5: Live Tracking Stepper -->
+        <div class="tilt-card"
+          style="padding: 0.6rem 0.45rem; border-top: 3.5px solid var(--accent-green); text-align: center;">
+          <span
+            style="font-size:0.66rem; font-weight:800; color:var(--accent-green); display:block; margin-bottom:4px;">5.
+            STATUS TRACKING LIVE</span>
+          <div class="phone-mockup-compact" style="width:142px; height:275px; margin: 0 auto 0.4rem;">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:6px 5px; text-align:left;">
+              <div style="font-size:6.5px; font-weight:800; color:var(--accent-green); margin-bottom:3px;">
+                Status Tiket #INC-081
+              </div>
+              <div style="display:flex; flex-direction:column; gap:2.5px; font-size:5.2px;">
+                <div style="color:var(--accent-green);"><i class="fas fa-check-circle"></i> 1. Laporan Diterima</div>
+                <div style="color:var(--accent-green);"><i class="fas fa-check-circle"></i> 2. Diverifikasi Dispatcher
+                </div>
+                <div style="color:var(--accent-amber); font-weight:800;"><i class="fas fa-truck-fast fa-beat"></i> 3.
+                  Tim Meluncur (OTW)</div>
+                <div style="color:var(--text-muted);"><i class="fas fa-circle"></i> 4. Selesai Ditangani</div>
+              </div>
+              <div
+                style="margin-top:auto; background:rgba(16,185,129,0.18); border:1px solid rgba(16,185,129,0.35); padding:3.5px; border-radius:4px; font-size:5px; color:#a7f3d0; text-align:center;">
+                <div>Armada Ditugaskan:</div>
+                <strong style="color:white; font-size:5.5px;">🚑 Ambulans POS-EMS-01</strong>
+                <div style="color:#34d399; font-weight:800; margin-top:1px;">ETA 2.8 Menit (SPM &lt; 10m)</div>
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.72rem; color:white; display:block;"></strong>
+          <small style="font-size:0.62rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 12: PROTOTIPE MOBILE 2 (PETUGAS - FLUTTER)     -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-12"
+      data-notes="Paparkan 4 layar alur operasional aplikasi khusus petugas lapangan siapsiaga_officer: 1) Layar login berbasis NIP dan pos stasiun resmi POS-DK-01, POS-EMS-01, atau Kepolisian; 2) Alert penugasan insiden darurat dengan audio sirine dan tombol klaim tugas cepat; 3) Peta navigasi taktis turn-by-turn dengan panduan rute tercepat menuju TKP; serta 4) Form update status tindakan dan berita acara digital berstempel foto forensik GPS.">
+      <div class="slide-tag anim-1"><i class="fas fa-shield-halved"></i> PROTOTYPE SISTEM 1B • APLIKASI MOBILE PETUGAS
+        (FLUTTER)</div>
+      <h2 class="slide-title anim-2">Prototype Mobile: Aplikasi Petugas Lapangan</h2>
+
+      <div class="grid-4 anim-3" style="gap: 1rem;">
+        <!-- Layar 1: Login Petugas Pos -->
+        <div class="tilt-card" style="padding: 0.65rem; border-top: 3px solid var(--accent-cyan); text-align: center;">
+          <span
+            style="font-size:0.68rem; font-weight:800; color:var(--accent-cyan); display:block; margin-bottom:4px;">1.
+            Autentikasi NIP &amp; Pos</span>
+          <div class="phone-mockup-compact">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:6px 5px; text-align:left;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; font-size:5.5px; color:var(--text-muted); margin-bottom:3px;">
+                <span style="font-weight:700; color:white;">08:00</span>
+                <span style="color:var(--accent-cyan); font-weight:700;"><i class="fas fa-id-badge"></i> Officer
+                  Portal</span>
+              </div>
+              <div style="text-align:center; margin:3px 0;">
+                <div
+                  style="width:24px; height:24px; border-radius:50%; background:rgba(0,136,255,0.2); border:1px solid var(--accent-cyan); display:inline-flex; align-items:center; justify-content:center; color:var(--accent-cyan); font-size:10px;">
+                  <i class="fas fa-shield-halved"></i>
+                </div>
+                <div style="font-size:6.5px; font-weight:800; color:white; margin-top:2px;">Autentikasi Petugas</div>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:3px; font-size:5px;">
+                <div
+                  style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); padding:2.5px 4px; border-radius:3px;">
+                  <span style="color:#94a3b8;">Pos Stasiun:</span>
+                  <div style="color:#38bdf8; font-weight:800;">POS-EMS-01 (Ambulans PMI)</div>
+                </div>
+                <div
+                  style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); padding:2.5px 4px; border-radius:3px;">
+                  <span style="color:#94a3b8;">NIP/NRP:</span>
+                  <div style="color:white; font-family:'JetBrains Mono',monospace;">19890412 201503 1 002</div>
+                </div>
+              </div>
+              <div
+                style="margin-top:auto; background:linear-gradient(135deg, #0088ff, #0284c7); color:white; font-size:5.2px; font-weight:900; padding:3.5px; border-radius:4px; text-align:center; box-shadow:0 0 8px rgba(0,136,255,0.4);">
+                <i class="fas fa-right-to-bracket"></i> MASUK TUGAS SIAGA
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.75rem; color:white; display:block;"></strong>
+          <small style="font-size:0.65rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 2: Radar Penugasan Masuk -->
+        <div class="tilt-card" style="padding: 0.65rem; border-top: 3px solid var(--accent-red); text-align: center;">
+          <span
+            style="font-size:0.68rem; font-weight:800; color:var(--accent-red); display:block; margin-bottom:4px;">2.
+            Notifikasi Penugasan</span>
+          <div class="phone-mockup-compact">
+            <div class="phone-screen"
+              style="background:#0f172a; display:flex; flex-direction:column; padding:6px 5px; text-align:left;">
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; font-size:5.5px; margin-bottom:2px;">
+                <span style="color:#ef4444; font-weight:800;"><i class="fas fa-bell fa-shake"></i> TIKET MASUK!</span>
+                <span
+                  style="background:rgba(239,68,68,0.2); color:#fca5a5; padding:1px 3px; border-radius:2px; font-size:4.5px; font-weight:800;">PRIORITAS
+                  1</span>
+              </div>
+              <div
+                style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); border-radius:4px; padding:3px; margin:2px 0;">
+                <div style="color:white; font-size:6px; font-weight:800;">🚨 #INC-081 Lakalantas</div>
+                <div style="color:#fca5a5; font-size:5px;">Jl. Merdeka Barat, Lhokseumawe</div>
+                <div style="color:#fbbf24; font-size:4.8px; margin-top:1px;"><i class="fas fa-layer-group"></i> 2 Saksi
+                  Tergabung (&lt; 150m)</div>
+              </div>
+              <div
+                style="flex:1; display:flex; flex-direction:column; justify-content:center; font-size:5px; color:#cbd5e1; gap:2px;">
+                <div><i class="fas fa-stopwatch" style="color:#34d399;"></i> Target Tiba: <strong>&lt; 10 Menit
+                    (SPM)</strong></div>
+                <div><i class="fas fa-route" style="color:var(--accent-cyan);"></i> Jarak Tempuh: <strong>1.85
+                    KM</strong></div>
+              </div>
+              <div
+                style="margin-top:auto; background:linear-gradient(135deg, #10b981, #059669); color:white; font-size:5.2px; font-weight:900; padding:3.5px; border-radius:4px; text-align:center; box-shadow:0 0 8px rgba(16,185,129,0.5);">
+                <i class="fas fa-truck-fast"></i> KLAIM &amp; LUNCURKAN ARMADA
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.75rem; color:white; display:block;"></strong>
+          <small style="font-size:0.65rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 3: Peta Navigasi Taktis Menuju TKP -->
+        <div class="tilt-card" style="padding: 0.65rem; border-top: 3px solid var(--accent-amber); text-align: center;">
+          <span
+            style="font-size:0.68rem; font-weight:800; color:var(--accent-amber); display:block; margin-bottom:4px;">3.
+            Peta Navigasi</span>
+          <div class="phone-mockup-compact">
+            <div class="phone-screen"
+              style="display:flex; flex-direction:column; padding:0; overflow:hidden; position:relative;">
+              <!-- Mini Real Map Container -->
+              <div
+                style="flex:1; background:#070c18 url('assets/img/map_dispatcher_dark.png') center/cover no-repeat; position:relative;">
+                <!-- Route SVG Line -->
+                <svg style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;">
+                  <line x1="25%" y1="75%" x2="55%" y2="50%" stroke="#34d399" stroke-width="2" stroke-dasharray="4,3" />
+                  <line x1="55%" y1="50%" x2="70%" y2="35%" stroke="#34d399" stroke-width="2" stroke-dasharray="4,3" />
+                </svg>
+                <!-- Marker Pos -->
+                <div
+                  style="position:absolute; left:25%; top:75%; transform:translate(-50%, -50%); width:10px; height:10px; border-radius:50%; background:#10b981; border:1px solid white;">
+                </div>
+                <!-- Marker TKP -->
+                <div
+                  style="position:absolute; left:70%; top:35%; transform:translate(-50%, -50%); width:12px; height:12px; border-radius:50%; background:#ef4444; border:1.5px solid white; box-shadow:0 0 6px #ef4444;">
+                </div>
+                <!-- Nav Instruction Banner -->
+                <div
+                  style="position:absolute; top:4px; left:4px; right:4px; background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.1); border-radius:3px; padding:2px 4px; font-size:4.8px; color:white;">
+                  <div style="color:#38bdf8; font-weight:800;"><i class="fas fa-turn-up"></i> 300m Belok Kanan</div>
+                  <div style="color:#cbd5e1;">Jl. Merdeka Barat &bull; ETA 2.8m</div>
+                </div>
+              </div>
+              <div
+                style="background:rgba(15,23,42,0.95); padding:3px 5px; border-top:1px solid rgba(255,255,255,0.1); text-align:center;">
+                <div
+                  style="background:#f59e0b; color:black; font-size:5px; font-weight:900; padding:2.5px; border-radius:3px;">
+                  <i class="fas fa-location-crosshairs"></i> TIBA DI TKP (START TINDAKAN)
+                </div>
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.75rem; color:white; display:block;"></strong>
+          <small style="font-size:0.65rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+
+        <!-- Layar 4: Form Berita Acara & Bukti Forensik Lapangan -->
+        <div class="tilt-card" style="padding: 0.65rem; border-top: 3px solid var(--accent-green); text-align: center;">
+          <span
+            style="font-size:0.68rem; font-weight:800; color:var(--accent-green); display:block; margin-bottom:4px;">4.
+            Bukti Forensik Lapangan</span>
+          <div class="phone-mockup-compact">
+            <div class="phone-screen" style="display:flex; flex-direction:column; padding:6px 5px; text-align:left;">
+              <div style="font-size:6.5px; font-weight:800; color:var(--accent-green); margin-bottom:2px;">
+                Berita Acara #INC-081
+              </div>
+              <div
+                style="height:48px; background:#111827; border:1px dashed rgba(16,185,129,0.4); border-radius:5px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--text-muted); font-size:5px; text-align:center;">
+                <i class="fas fa-camera-retro" style="font-size:10px; color:#34d399; margin-bottom:1px;"></i>
+                <span style="color:#e2e8f0; font-weight:700;">Bukti Forensik Lapangan</span>
+                <span style="font-size:4.5px; color:#94a3b8;">Watermark GPS &amp; Timestamp</span>
+              </div>
+              <div
+                style="background:rgba(255,255,255,0.04); padding:2px 4px; border-radius:3px; font-size:4.8px; color:#cbd5e1; margin:3px 0;">
+                <div>Tindakan: <strong>Evakuasi &amp; P3K Selesai</strong></div>
+                <div style="color:#a7f3d0; margin-top:1px;">Rujukan: RSUD Cut Meutia</div>
+              </div>
+              <div
+                style="margin-top:auto; background:linear-gradient(135deg, #10b981, #059669); color:white; font-size:5.2px; font-weight:900; padding:3.5px; border-radius:4px; text-align:center; box-shadow:0 0 8px rgba(16,185,129,0.5);">
+                <i class="fas fa-check-double"></i> SELESAI PENANGANAN (TUTUP TIKET)
+              </div>
+            </div>
+          </div>
+          <strong style="font-size:0.75rem; color:white; display:block;"></strong>
+          <small style="font-size:0.65rem; color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;"></small>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 12: PROTOTIPE WEB DISPATCHER (REAL LEAFLET MAP)-->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-13"
+      data-notes="Tunjukkan antarmuka Web Command Center yang dilengkapi PETA DIGITAL LEAFLET ASLI dan aktif. Peta menampilkan stasiun tetap berlabel dinas (POS-DK-01 Damkar dan POS-EMS-01 Ambulans PMI), pos stasiun tetap dinas resmi, garis rute cepat menuju TKP #INC-081, HUD Golden Hour (ETA 2.8 Menit), serta antrean tiket berlabel klaster 2 saksi tergabung.">
+      <div class="slide-tag anim-1"><i class="fas fa-desktop"></i> PROTOTYPE SISTEM 2 • WEB COMMAND CENTER (DISPATCHER)
+      </div>
+      <h2 class="slide-title anim-2">Prototype Web Dispatcher: Peta Radar Spasial Leaflet GIS Real-Time</h2>
+
+      <div class="grid-2 anim-3" style="grid-template-columns: 1.25fr 0.75fr; gap: 1.3rem;">
+        <!-- Layar Mockup Web Browser Penuh dengan PETA LEAFLET NYATA -->
+        <div class="browser-mockup" style="height: 335px;">
+          <div class="browser-header">
+            <div class="browser-dot" style="background:#ef4444;"></div>
+            <div class="browser-dot" style="background:#f59e0b;"></div>
+            <div class="browser-dot" style="background:#10b981;"></div>
+            <span
+              style="font-size:8px; color:#93c5fd; margin-left:6px; font-family:'JetBrains Mono',monospace;">http://localhost/capstone
+              project/index.html &bull; Mode Dispatcher Live Leaflet Map</span>
+          </div>
+          <div
+            style="flex:1; background:#070b14; position:relative; overflow:hidden; display:grid; grid-template-columns: 135px 1fr;">
+            <!-- Sidebar Antrean Laporan Masuk -->
+            <div
+              style="background:#0b1120; border-right:1px solid rgba(255,255,255,0.08); padding:6px; display:flex; flex-direction:column; gap:4px; font-size:6.5px; z-index:10;">
+              <div
+                style="font-weight:800; color:var(--accent-amber); display:flex; justify-content:space-between; align-items:center;">
+                <span><i class="fas fa-headset"></i> Antrean Insiden</span>
+                <span
+                  style="background:rgba(245,158,11,0.2); color:var(--accent-amber); padding:1px 4px; border-radius:4px; font-size:5.5px;">LIVE
+                  FEED</span>
+              </div>
+              <!-- Incident Card 1 (Clustered) -->
+              <div
+                style="background:rgba(239,68,68,0.12); border-left:2px solid var(--accent-red); padding:4px; border-radius:4px;">
+                <div style="color:white; font-weight:800;">🚨 #INC-081 Lakalantas</div>
+                <div style="color:#fca5a5;">Jl. Merdeka (Lat: 5.181)</div>
+                <div
+                  style="margin-top:2px; display:inline-block; background:rgba(245,158,11,0.25); color:#fbbf24; border:1px solid #f59e0b; padding:1px 3px; border-radius:3px; font-size:5px; font-weight:800;">
+                  <i class="fas fa-layer-group"></i> 2 Saksi Tergabung (&lt; 150m)
+                </div>
+                <div style="color:#34d399; font-weight:700; margin-top:2px;">[Armada Meluncur]</div>
+              </div>
+              <!-- Incident Card 2 -->
+              <div
+                style="background:rgba(0,136,255,0.08); border-left:2px solid var(--accent-blue); padding:4px; border-radius:4px;">
+                <div style="color:white; font-weight:800;">🔥 #INC-083 Kebakaran</div>
+                <div style="color:#93c5fd;">Jl. Perdagangan (Gudang)</div>
+                <div style="color:var(--accent-amber); font-weight:700; margin-top:2px;">[Menunggu Verifikasi]</div>
+              </div>
+              <!-- Quick Action Box -->
+              <div
+                style="margin-top:auto; background:rgba(255,255,255,0.04); padding:4px; border-radius:4px; text-align:left;">
+                <span style="color:var(--accent-cyan); font-weight:700; font-size:6px;">Unit Lapangan Ditugaskan:</span>
+                <div style="color:#a7f3d0; font-size:5.5px; font-weight:700; margin-top:1px;">
+                  🚑 [POS-EMS-01] Ambulans PMI
+                </div>
+              </div>
+            </div>
+
+            <!-- Area Peta Leaflet GIS Interaktif -->
+            <div style="position:relative; width:100%; height:100%; background:#070c18; overflow:hidden;">
+              <!-- Container Leaflet dengan High-Res Dark Map Base & Interactive Fallback -->
+              <div id="dispatcher-leaflet-map"
+                style="position:absolute; inset:0; width:100%; height:100%; background:#070c18 url('assets/img/map_dispatcher_dark.png') center/cover no-repeat;">
+
+                <!-- Static Overlay Layer (Tampil saat PDF/Print atau sebelum Leaflet interaktif selesai) -->
+                <div class="map-static-overlay" style="position:absolute; inset:0; pointer-events:none; z-index:450;">
+                  <!-- Garis Rute Dinamis SVG -->
+                  <svg style="position:absolute; inset:0; width:100%; height:100%;">
+                    <line x1="28%" y1="74%" x2="64%" y2="36%" stroke="#34d399" stroke-width="2.5" stroke-dasharray="5,4"
+                      opacity="0.85" />
+                  </svg>
+
+                  <!-- 1. Marker POS-EMS-01 Ambulans PMI -->
+                  <div
+                    style="position:absolute; left:28%; top:74%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                    <div
+                      style="background:#10b981; color:white; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; border:1.5px solid white; box-shadow:0 0 10px rgba(0,0,0,0.8);">
+                      <i class="fas fa-truck-medical"></i>
+                    </div>
+                    <div
+                      style="background:rgba(15,23,42,0.92); color:white; padding:1px 4px; border-radius:3px; font-size:6px; font-weight:800; white-space:nowrap; margin-top:2px; border:1px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                      POS-EMS-01
+                    </div>
+                  </div>
+
+                  <!-- 2. Marker POS-POL-01 Pos Polsek -->
+                  <div
+                    style="position:absolute; left:48%; top:54%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                    <div
+                      style="background:#06b6d4; color:white; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; border:1.5px solid white; box-shadow:0 0 10px rgba(0,0,0,0.8);">
+                      <i class="fas fa-shield-halved"></i>
+                    </div>
+                    <div
+                      style="background:rgba(15,23,42,0.92); color:white; padding:1px 4px; border-radius:3px; font-size:6px; font-weight:800; white-space:nowrap; margin-top:2px; border:1px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                      POS-POL-01
+                    </div>
+                  </div>
+
+                  <!-- 3. Marker #INC-081 Lakalantas (Merah Berdenyut) -->
+                  <div
+                    style="position:absolute; left:64%; top:36%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                    <div
+                      style="position:absolute; top:-4px; width:30px; height:30px; border-radius:50%; background:rgba(239,68,68,0.5); animation:pulseAura 1.5s infinite; z-index:1;">
+                    </div>
+                    <div
+                      style="position:relative; z-index:2; background:#ef4444; color:white; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; border:1.5px solid white; box-shadow:0 0 12px rgba(239,68,68,0.8);">
+                      <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+                    <div
+                      style="position:relative; z-index:2; background:rgba(15,23,42,0.95); color:#fca5a5; padding:1px 5px; border-radius:3px; font-size:6.5px; font-weight:800; white-space:nowrap; margin-top:2px; border:1px solid #ef4444; font-family:'JetBrains Mono',monospace;">
+                      🚨 #INC-081 (Klaster 2 Saksi)
+                    </div>
+                  </div>
+
+                  <!-- 4. Marker POS-DK-01 Damkar Pusat -->
+                  <div
+                    style="position:absolute; left:80%; top:22%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center;">
+                    <div
+                      style="background:#f59e0b; color:white; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; border:1.5px solid white; box-shadow:0 0 10px rgba(0,0,0,0.8);">
+                      <i class="fas fa-fire-extinguisher"></i>
+                    </div>
+                    <div
+                      style="background:rgba(15,23,42,0.92); color:white; padding:1px 4px; border-radius:3px; font-size:6px; font-weight:800; white-space:nowrap; margin-top:2px; border:1px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                      POS-DK-01
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Floating HUD: Golden Hour Metric Compliance -->
+              <div
+                style="position:absolute; bottom:6px; left:6px; right:6px; background:rgba(15,23,42,0.94); border:1px solid rgba(16,185,129,0.5); border-radius:6px; padding:3px 8px; display:flex; justify-content:space-between; align-items:center; font-size:6.5px; z-index:500;">
+                <span style="color:#34d399; font-weight:800;">
+                  <i class="fas fa-stopwatch"></i> GOLDEN HOUR COMPLIANT (ETA 2.8 Menit &bull; Jarak 1.85 km)
+                </span>
+                <span class="badge-status badge-done"><i class="fas fa-check"></i> SPM &lt; 10 Mnt</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Fitur Inti Taktis Dispatcher -->
+        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div class="tilt-card" style="padding: 0.7rem; border-left: 3px solid var(--accent-cyan);">
+            <strong style="color:white; font-size:0.81rem;"><i class="fas fa-map-location-dot"
+                style="color:var(--accent-cyan);"></i> Peta Radar Pos Stasiun Siaga</strong>
+            <p style="font-size:0.69rem; color:var(--text-muted); margin-top:2px;">Pos stasiun tetap berlabel kode unit
+              dinas resmi (<code>POS-DK-01</code> Damkar, <code>POS-EMS-01</code> Medis, <code>POS-POL-01</code> Polisi)
+              terintegrasi dengan status kesiagaan real-time.</p>
+          </div>
+
+          <div class="tilt-card" style="padding: 0.7rem; border-left: 3px solid var(--accent-green);">
+            <strong style="color:white; font-size:0.81rem;"><i class="fas fa-stopwatch"
+                style="color:var(--accent-green);"></i> Metrik Golden Hour &amp; Garis Rute Otomatis</strong>
+            <p style="font-size:0.69rem; color:var(--text-muted); margin-top:2px;">Sistem otomatis mengukur jarak
+              tercepat, menghitung estimasi waktu tiba (&lt; 10 Menit sesuai SPM Permendagri/Kemenkes), dan menarik
+              garis rute putus-putus ke TKP.</p>
+          </div>
+
+          <div class="tilt-card" style="padding: 0.7rem; border-left: 3px solid var(--accent-purple);">
+            <strong style="color:white; font-size:0.81rem;"><i class="fas fa-layer-group"
+                style="color:var(--accent-amber);"></i> Smart Clustering Anti-Duplikasi (&lt; 150m)</strong>
+            <p style="font-size:0.69rem; color:var(--text-muted); margin-top:2px;">Laporan warga di lokasi serupa
+              otomatis digabungkan ke 1 tiket master dengan daftar saksi tambahan guna mencegah kepanikan dan pemborosan
+              armada penolong.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 13: PROTOTIPE WEB SUPER ADMIN (ANALYTICS)      -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-14"
+      data-notes="Tunjukkan antarmuka Super Admin yang sudah dibangun di index.html: 4 kartu metrik KPI lapangan (Total Laporan, Insiden Aktif, Respon 3.8 Menit Standar Golden Hour, Sukses 96.8%), Peta Heatmap sebaran kerawanan spasial kota, serta tabel audit log forensik dengan fitur ekspor dokumen resmi CSV dan PDF.">
+      <div class="slide-tag anim-1"><i class="fas fa-chart-pie"></i> PROTOTYPE SISTEM 3 • WEB SUPER ADMIN (ANALYTICS)
+      </div>
+      <h2 class="slide-title anim-2">Prototype Web Eksekutif: Dashboard Analitik &amp; Heatmap Spasial</h2>
+
+      <div class="grid-2 anim-3" style="grid-template-columns: 1.2fr 0.8fr; gap: 1.4rem;">
+        <!-- Layar Mockup Web Browser Penuh dengan Peta Heatmap Nyata & Audit Log -->
+        <div class="browser-mockup" style="height: 335px;">
+          <div class="browser-header">
+            <div class="browser-dot" style="background:#ef4444;"></div>
+            <div class="browser-dot" style="background:#f59e0b;"></div>
+            <div class="browser-dot" style="background:#10b981;"></div>
+            <span
+              style="font-size:8px; color:#93c5fd; margin-left:6px; font-family:'JetBrains Mono',monospace;">http://localhost/capstone
+              project/index.html &bull; Mode Super Admin (Executive Analytics &amp; Forensics)</span>
+          </div>
+          <div
+            style="flex:1; background:#070b14; padding:8px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+            <!-- 4 Top KPI Stat Cards -->
+            <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">
+              <div
+                style="background:rgba(15,23,42,0.85); border:1px solid rgba(239,68,68,0.25); padding:6px 4px; border-radius:6px; text-align:center;">
+                <div
+                  style="font-size:13px; font-weight:900; color:#ef4444; display:flex; align-items:center; justify-content:center; gap:4px;">
+                  <i class="fas fa-triangle-exclamation" style="font-size:8.5px; opacity:0.85;"></i> 128
+                </div>
+                <div style="font-size:5.8px; color:var(--text-muted); font-weight:700; margin-top:1px;">Total Laporan
+                  Masuk</div>
+              </div>
+
+              <div
+                style="background:rgba(15,23,42,0.85); border:1px solid rgba(245,158,11,0.25); padding:6px 4px; border-radius:6px; text-align:center;">
+                <div
+                  style="font-size:13px; font-weight:900; color:#f59e0b; display:flex; align-items:center; justify-content:center; gap:4px;">
+                  <i class="fas fa-clock-rotate-left" style="font-size:8.5px; opacity:0.85;"></i> 4
+                </div>
+                <div style="font-size:5.8px; color:var(--text-muted); font-weight:700; margin-top:1px;">Aktif Ditangani
+                </div>
+              </div>
+
+              <div
+                style="background:rgba(15,23,42,0.85); border:1px solid rgba(16,185,129,0.35); padding:6px 4px; border-radius:6px; text-align:center;">
+                <div
+                  style="font-size:13px; font-weight:900; color:#34d399; display:flex; align-items:center; justify-content:center; gap:4px;">
+                  <i class="fas fa-stopwatch" style="font-size:8.5px; opacity:0.85;"></i> 3.8m
+                </div>
+                <div style="font-size:5.8px; color:#34d399; font-weight:700; margin-top:1px;">Rata-rata Respon (SPM)
+                </div>
+              </div>
+
+              <div
+                style="background:rgba(15,23,42,0.85); border:1px solid rgba(6,182,212,0.25); padding:6px 4px; border-radius:6px; text-align:center;">
+                <div
+                  style="font-size:13px; font-weight:900; color:#38bdf8; display:flex; align-items:center; justify-content:center; gap:4px;">
+                  <i class="fas fa-circle-check" style="font-size:8.5px; opacity:0.85;"></i> 96.8%
+                </div>
+                <div style="font-size:5.8px; color:var(--text-muted); font-weight:700; margin-top:1px;">Tingkat Selesai
+                </div>
+              </div>
+            </div>
+
+            <!-- Heatmap + Table Row -->
+            <div style="flex:1; display:grid; grid-template-columns: 1fr 1fr; gap:6px; min-height:0;">
+              <!-- Mini Spatial Heatmap dengan Peta Kota Nyata -->
+              <div
+                style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:6px; display:flex; flex-direction:column; overflow:hidden;">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; font-size:6.5px; font-weight:800; color:white; margin-bottom:5px;">
+                  <span><i class="fas fa-fire" style="color:var(--accent-red);"></i> Peta Heatmap Sebaran Titik
+                    Rawan</span>
+                  <span
+                    style="background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.3); color:var(--accent-cyan); padding:1px 5px; border-radius:3px; font-size:5.5px;"><i
+                      class="fas fa-layer-group"></i> Radius 5 KM</span>
+                </div>
+
+                <!-- Peta Nyata Kota dengan Layer Gradien Densitas Spasial -->
+                <div
+                  style="flex:1; min-height:140px; background:#070c18 url('assets/img/map_dispatcher_dark.png') center/cover no-repeat; border-radius:5px; position:relative; overflow:hidden; border:1px solid rgba(255,255,255,0.08);">
+
+                  <!-- Lapisan Gradien Heatmap Spasial Klaster 1: Simpang Empat / Jl. Merdeka (Tinggi / Merah) -->
+                  <div
+                    style="position:absolute; top:36%; left:58%; transform:translate(-50%, -50%); width:90px; height:90px; border-radius:50%; background:radial-gradient(circle, rgba(239,68,68,0.78) 0%, rgba(245,158,11,0.52) 38%, rgba(234,179,8,0.25) 60%, transparent 75%); pointer-events:none;">
+                  </div>
+                  <!-- Marker Pin Hotspot 1 -->
+                  <div
+                    style="position:absolute; top:36%; left:58%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; pointer-events:none;">
+                    <div
+                      style="width:10px; height:10px; border-radius:50%; background:#ef4444; border:1.5px solid white; box-shadow:0 0 10px #ef4444;">
+                    </div>
+                    <div
+                      style="background:rgba(15,23,42,0.95); border:1px solid rgba(239,68,68,0.6); color:#fca5a5; font-size:5px; font-weight:800; padding:1px 3px; border-radius:3px; margin-top:2px; white-space:nowrap; font-family:'JetBrains Mono',monospace;">
+                      Simpang Empat (42 Kasus)
+                    </div>
+                  </div>
+
+                  <!-- Lapisan Gradien Heatmap Spasial Klaster 2: Pasar Lama / Jl. Pase (Sedang / Oranye-Hijau) -->
+                  <div
+                    style="position:absolute; top:65%; left:42%; transform:translate(-50%, -50%); width:75px; height:75px; border-radius:50%; background:radial-gradient(circle, rgba(245,158,11,0.72) 0%, rgba(16,185,129,0.38) 42%, transparent 72%); pointer-events:none;">
+                  </div>
+                  <!-- Marker Pin Hotspot 2 -->
+                  <div
+                    style="position:absolute; top:65%; left:42%; transform:translate(-50%, -50%); display:flex; flex-direction:column; align-items:center; pointer-events:none;">
+                    <div
+                      style="width:8px; height:8px; border-radius:50%; background:#f59e0b; border:1.5px solid white; box-shadow:0 0 8px #f59e0b;">
+                    </div>
+                    <div
+                      style="background:rgba(15,23,42,0.95); border:1px solid rgba(245,158,11,0.6); color:#fcd34d; font-size:5px; font-weight:800; padding:1px 3px; border-radius:3px; margin-top:2px; white-space:nowrap; font-family:'JetBrains Mono',monospace;">
+                      Pasar Lama (28 Kasus)
+                    </div>
+                  </div>
+
+                  <!-- Legend HUD Bawah Peta -->
+                  <div
+                    style="position:absolute; bottom:4px; left:4px; right:4px; background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:2px 6px; display:flex; justify-content:space-between; align-items:center; font-size:5px;">
+                    <span style="color:#e2e8f0; font-weight:700;"><i class="fas fa-chart-area"
+                        style="color:var(--accent-red);"></i> Konsentrasi Rawan: Koridor Perdagangan Kota</span>
+                    <span style="color:var(--accent-cyan); font-family:'JetBrains Mono',monospace;">Kepadatan 68%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Audit Log Forensik Table & Ekspor -->
+              <div
+                style="background:#0b1120; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:6px; display:flex; flex-direction:column;">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; font-size:6.5px; font-weight:800; color:white; margin-bottom:5px;">
+                  <span><i class="fas fa-file-shield" style="color:var(--accent-green);"></i> Rekap Log Audit
+                    Forensik</span>
+                  <div style="display:flex; gap:3px;">
+                    <span
+                      style="background:rgba(0,136,255,0.22); border:1px solid rgba(0,136,255,0.4); color:var(--accent-cyan); padding:1.5px 5px; border-radius:3px; font-size:5.5px; font-weight:800; cursor:pointer;"><i
+                        class="fas fa-file-csv"></i> CSV</span>
+                    <span
+                      style="background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.4); color:var(--accent-red); padding:1.5px 5px; border-radius:3px; font-size:5.5px; font-weight:800; cursor:pointer;"><i
+                        class="fas fa-file-pdf"></i> PDF</span>
+                  </div>
+                </div>
+
+                <!-- Structured Forensic Log Rows -->
+                <div
+                  style="flex:1; display:flex; flex-direction:column; gap:3px; font-family:'JetBrains Mono',monospace; font-size:5.6px;">
+                  <div
+                    style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:3px 5px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span style="color:#ef4444; font-weight:800;">🔥 #9022</span>
+                      <span style="color:#cbd5e1;">Kebakaran Gudang</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                      <span style="color:var(--text-muted); font-size:5px;">08:42</span>
+                      <span
+                        style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); padding:1px 4px; border-radius:3px; font-size:5px; font-weight:800;">Diproses</span>
+                    </div>
+                  </div>
+
+                  <div
+                    style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:3px 5px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span style="color:#06b6d4; font-weight:800;">🚑 #9021</span>
+                      <span style="color:#cbd5e1;">Medis Gawat Darurat (119)</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                      <span style="color:var(--text-muted); font-size:5px;">08:35</span>
+                      <span
+                        style="background:rgba(6,182,212,0.2); color:#38bdf8; border:1px solid rgba(6,182,212,0.4); padding:1px 4px; border-radius:3px; font-size:5px; font-weight:800;">Meluncur</span>
+                    </div>
+                  </div>
+
+                  <div
+                    style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:3px 5px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span style="color:#10b981; font-weight:800;">🏍️ #9020</span>
+                      <span style="color:#cbd5e1;">Lakalantas Jl. Merdeka</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                      <span style="color:var(--text-muted); font-size:5px;">08:14</span>
+                      <span
+                        style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:1px 4px; border-radius:3px; font-size:5px; font-weight:800;">Selesai</span>
+                    </div>
+                  </div>
+
+                  <div
+                    style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:3px 5px; border-radius:4px; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <span style="color:#10b981; font-weight:800;">🚓 #9019</span>
+                      <span style="color:#cbd5e1;">Pengamanan Polsek / Satlantas</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                      <span style="color:var(--text-muted); font-size:5px;">07:50</span>
+                      <span
+                        style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4); padding:1px 4px; border-radius:3px; font-size:5px; font-weight:800;">Selesai</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer Audit Compliance Validated -->
+                <div
+                  style="margin-top:auto; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; font-size:5.2px;">
+                  <span style="color:#34d399; font-weight:700;"><i class="fas fa-shield-halved"></i> Integritas Hash
+                    SHA-256 Valid</span>
+                  <span style="color:var(--text-muted); font-family:'JetBrains Mono',monospace;">UU PDP Compliant</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Penjelasan Manfaat Super Admin -->
+        <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+          <div class="tilt-card" style="padding: 0.75rem; border-left: 3px solid var(--accent-red);">
+            <strong style="color:white; font-size:0.83rem;"><i class="fas fa-gauge-high"
+                style="color:var(--accent-red);"></i> Evaluasi Kinerja Multi-Instansi Real-Time</strong>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Mengukur kepatuhan SOP tanggap
+              darurat (Golden Hour &lt; 10 Menit) dan audit pos stasiun dinas secara transparan.</p>
+          </div>
+
+          <div class="tilt-card" style="padding: 0.75rem; border-left: 3px solid var(--accent-purple);">
+            <strong style="color:white; font-size:0.83rem;"><i class="fas fa-map-pin"
+                style="color:var(--accent-amber);"></i> Penempatan Pos Armada Berbasis Data Spasial</strong>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Peta <em>Heatmap</em>
+              mengidentifikasi klaster rawan insiden kecelakaan atau kebakaran sehingga Pemda dapat menempatkan pos
+              siaga di lokasi strategis.</p>
+          </div>
+
+          <div class="tilt-card" style="padding: 0.75rem; border-left: 3px solid var(--accent-green);">
+            <strong style="color:white; font-size:0.83rem;"><i class="fas fa-file-invoice"
+                style="color:var(--accent-green);"></i> Audit Forensik &amp; Ekspor Dokumen Resmi Pemda</strong>
+            <p style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">Rekaman log insiden terlindungi
+              integritasnya dan dapat diekspor ke format CSV / PDF untuk laporan pertanggungjawaban pimpinan daerah.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 14: MANAJEMEN RISIKO TEKNIS                    -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-15"
+      data-notes="Jelaskan 4 risiko teknis terbesar dalam sistem darurat beserta strategi mitigasinya yang sudah kami tanamkan pada desain sistem: failover offline, optimasi bandwidth darurat, tombol pembatalan 3 detik dan spatial clustering anti-duplikasi, serta 4 lapis penangkal hoaks.">
+      <div class="slide-tag anim-1"><i class="fas fa-shield-virus"></i> MANAJEMEN RISIKO • TAHAP 6</div>
+      <h2 class="slide-title anim-2">Manajemen Risiko Sistem</h2>
+
+      <div class="grid-2 anim-3" style="gap: 1.4rem;">
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-red);">
+          <strong style="font-size: 0.85rem; color: white; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-server" style="color: var(--accent-red);"></i> Risiko 1: Server Down Saat Insiden Kritis
+          </strong>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">Jika server web mengalami
+            pemadaman/timeout saat laporan dikirim oleh warga.</p>
+          <div
+            style="margin-top: 0.5rem; padding: 5px 8px; background: rgba(255,51,75,0.08); border-radius: 6px; font-size: 0.71rem; color: #fca5a5;">
+            <strong>Solusi:</strong> Laporan disimpan di SQLite outbox + tombol otomatis dial ke <em>Direct
+              Call 112 / SMS Gateway</em>.
+          </div>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-purple);">
+          <strong style="font-size: 0.85rem; color: white; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-wifi-slash" style="color: var(--accent-amber);"></i> Risiko 2: Jaringan Minim Sinyal di
+            Pelosok
+          </strong>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">Koneksi seluler saksi hanya
+            mendapatkan sinyal 2G / EDGE.</p>
+          <div
+            style="margin-top: 0.5rem; padding: 5px 8px; background: rgba(245,158,11,0.08); border-radius: 6px; font-size: 0.71rem; color: #fde68a;">
+            <strong>Solusi:</strong> teks ultra-ringan (&lt; 2 KB) akan terkirim duluan; foto bukti akan
+            dikompresi di latar belakang.
+          </div>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-cyan);">
+          <strong style="font-size: 0.85rem; color: white; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-hand" style="color: var(--accent-cyan);"></i> Risiko 3: Salah Tekan &amp; Redundansi TKP
+            Sama
+          </strong>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">Saksi panik memencet tombol tanpa
+            sengaja atau puluhan saksi melapor bersamaan.</p>
+          <div
+            style="margin-top: 0.5rem; padding: 5px 8px; background: rgba(6,182,212,0.08); border-radius: 6px; font-size: 0.71rem; color: #a5f3fc;">
+            <strong>Solusi:</strong> Hitung mundur 3 detik dengan tombol <em>BATALKAN</em> + Smart
+            Clustering &lt; 150m ke 1 tiket master terpusat.
+          </div>
+        </div>
+
+        <div class="tilt-card" style="border-left: 3px solid var(--accent-green);">
+          <strong style="font-size: 0.85rem; color: white; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-shield-halved" style="color: var(--accent-green);"></i> Risiko 4: Laporan Palsu / Prank
+            Massal
+          </strong>
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 3px;">Oknum mencoba membanjiri sistem
+            dengan laporan rekayasa atau hoaks.</p>
+          <div
+            style="margin-top: 0.5rem; padding: 5px 8px; background: rgba(16,185,129,0.08); border-radius: 6px; font-size: 0.71rem; color: #a7f3d0;">
+            <strong>Solusi:</strong> 4 Lapis Verifikasi: Geofencing GPS &plusmn;5m, Wajib In-App Live Camera
+            Lock, Device Hash Blacklist, &amp; SOP Audit Trail.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 15: ROADMAP EKSEKUSI SPRINT (MINGGU 8 - 14)    -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-16"
+      data-notes="Paparkan rencana kerja konkret mulai Minggu ke-9 hingga selesai di Minggu ke-14: Sprint 1 integrasi modul GPS/Kamera dengan REST API, Sprint 2 penyempurnaan aplikasi petugas dan algoritma clustering, Sprint 3 pengujian Black-box dan UAT, hingga Milestone 3 Sidang Akhir Capstone.">
+      <div class="slide-tag anim-1"><i class="fas fa-calendar-days"></i> RENCANA KERJA LANJUTAN • MINGGU 10–16</div>
+      <h2 class="slide-title anim-2">Roadmap Eksekusi Pengerjaan</h2>
+
+      <div class="grid-4 anim-3">
+        <!-- Sprint 1 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-cyan);">
+          <div class="badge-status badge-next" style="margin-bottom:6px;">MINGGU 10 – 12</div>
+          <div class="card-title">Sprint 1: Core Integration</div>
+          <p class="card-desc" style="font-size:0.71rem;">
+            • Integrasi GPS &amp; kamera Flutter ke REST API backend<br>
+            • Uji transmisi laporan warga ke Command Center<br>
+            • Validasi alur pembatalan darurat 3 detik
+          </p>
+        </div>
+
+        <!-- Sprint 2 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-blue);">
+          <div class="badge-status badge-next" style="margin-bottom:6px;">MINGGU 12 – 14</div>
+          <div class="card-title">Sprint 2: Officer &amp; Golden Hour</div>
+          <p class="card-desc" style="font-size:0.71rem;">
+            • Penyempurnaan aplikasi <code>siapsiaga_officer</code><br>
+            • Implementasi algoritma Haversine (&lt; 150m)<br>
+            • Kalkulasi real-time rute tercepat dan live ETA
+          </p>
+        </div>
+
+        <!-- Sprint 3 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-amber);">
+          <div class="badge-status badge-next" style="margin-bottom:6px;">MINGGU 15</div>
+          <div class="card-title">Sprint 3: Testing &amp; UAT</div>
+          <p class="card-desc" style="font-size:0.71rem;">
+            • Pengujian Black-box menyeluruh untuk semua FR<br>
+            • Uji beban latensi REST API (&le; 500ms)<br>
+            • UAT bersama perwakilan personel instansi
+          </p>
+        </div>
+
+        <!-- Milestone 3 -->
+        <div class="tilt-card" style="border-top: 3px solid var(--accent-green);">
+          <div class="badge-status badge-done" style="margin-bottom:6px;">MINGGU 16</div>
+          <div class="card-title">Milestone 3: Sidang Akhir</div>
+          <p class="card-desc" style="font-size:0.71rem;">
+            • Penyusunan buku laporan akhir Capstone<br>
+            • Pembuatan video demonstrasi sistem operasional<br>
+            • Sidang Akhir di hadapan dewan penguji
+          </p>
+        </div>
+      </div>
+
+      <div class="tilt-card anim-4"
+        style="margin-top: 1rem; padding: 0.75rem 1.1rem; background: rgba(6, 182, 212, 0.08); border-color: rgba(6, 182, 212, 0.3); display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem;">
+        <span style="color: #a5f3fc;"><i class="fas fa-bullseye" style="color: var(--accent-cyan);"></i>
+          <strong>Komitmen Eksekusi:</strong> Seluruh tahapan telah diukur dengan target deliverable mingguan yang jelas
+          sehingga tim siap bekerja efektif mulai Minggu ke-9.</span>
+        <span class="badge-status badge-now"><i class="fas fa-play"></i> Ready for Sprint 1</span>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 16: KESIMPULAN & KESIAPAN EKSEKUSI             -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-17"
+      data-notes="Tutup dengan percaya diri. Tekankan bahwa 4 masukan dosen dari M4 telah tuntas dijawab pada Slide 2-5, analisis dan desain sistem pada Minggu ke-8 ini telah 100% matang, dan tim kami siap tancap gas memasuki Sprint 1 di Minggu ke-9. Sampaikan terima kasih kepada Dosen Pengampu Dr. Eng. Defry Hamdhana dan buka sesi tanya jawab.">
+      <div class="grid-2">
+        <div>
+          <div class="slide-tag anim-1"><i class="fas fa-flag-checkered"></i> KESIMPULAN &amp; NEXT ACTION</div>
+          <h2 class="slide-title anim-2">Kesiapan Eksekusi &amp; Rencana Kerja Minggu ke-9</h2>
+
+          <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1.1rem;" class="anim-3">
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <i class="fas fa-circle-check" style="color: var(--accent-green); font-size: 1rem; margin-top: 2px;"></i>
+              <div>
+                <strong style="font-size: 0.85rem;">Resolusi Masukan Dosen 100% Terpenuhi:</strong>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">Jadwal 16 minggu jelas, pembagian tim 4
+                  spesialisasi tegas, model kemitraan instansi siap, dan privasi UU PDP patuh.</p>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <i class="fas fa-circle-check" style="color: var(--accent-cyan); font-size: 1rem; margin-top: 2px;"></i>
+              <div>
+                <strong style="font-size: 0.85rem;">Analisis &amp; Desain Sistem Telah Tuntas:</strong>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">Spesifikasi SRS 6 modul, Use Case, Activity,
+                  skema basis data MySQL spasial, dan prototipe web/mobile tervalidasi.</p>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <i class="fas fa-rocket" style="color: var(--accent-amber); font-size: 1rem; margin-top: 2px;"></i>
+              <div>
+                <strong style="font-size: 0.85rem;">Langkah Kerja Segera (Minggu ke-9):</strong>
+                <p style="font-size: 0.75rem; color: var(--text-muted);">Kick-off <strong>Sprint 1</strong>: Integrasi
+                  modul GPS &amp; kamera Flutter dengan endpoint REST API PHP.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="anim-4"
+            style="padding: 0.7rem 0.9rem; background: rgba(255,51,75,0.08); border: 1px solid rgba(255,51,75,0.25); border-radius: 8px;">
+            <strong style="color: var(--accent-red); font-size: 0.84rem; display: block; margin-bottom: 2px;">Siap
+              Siaga:</strong>
+            <p style="font-size: 0.75rem; color: #cbd5e1; font-style: italic;">"Cepat Melapor, Tepat Menolong, Aman
+              Terlindungi."</p>
+          </div>
+        </div>
+
+        <div class="tilt-card anim-scale" style="text-align: center; padding: 1.8rem;">
+          <div
+            style="width: 60px; height: 60px; border-radius: 18px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: var(--accent-green); margin: 0 auto 1rem;">
+            <i class="fas fa-circle-check"></i>
+          </div>
+          <h3
+            style="font-size: 1.25rem; font-family: 'Space Grotesk', sans-serif; margin-bottom: 0.4rem; color: white;">
+            Siap Masuk Tahap Eksekusi</h3>
+          <p style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 1.25rem;">
+            Terima kasih atas bimbingan Bapak Dr. Eng. Defry Hamdhana. Kami siap mendengarkan tanggapan dan arahan untuk
+            implementasi tahap selanjutnya.
+          </p>
+          <div
+            style="font-size: 0.82rem; font-weight: 700; color: var(--accent-cyan); font-family: 'Space Grotesk', sans-serif;">
+            SESI TANYA JAWAB &amp; DISKUSI
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================== -->
+    <!-- SLIDE 18: OUTRO HUMOR (SV KELOMPOK 10)               -->
+    <!-- ==================================================== -->
+    <section class="slide" id="slide-18"
+      data-notes="Slide penutup santai / humor internal tim Kelompok 10 untuk mencairkan suasana setelah presentasi serius: 'Ga takut disaingin sama masa lalunya dan 10 just friend-nya, SV Kelompok 10 lebih takut Elan jawab pertanyaan!' Sampaikan dengan senyum dan tawa riang, lalu ucapkan terima kasih sekali lagi kepada Dosen Pengampu Dr. Eng. Defry Hamdhana dan seluruh rekan-rekan.">
+
+      <div
+        style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; position:relative; padding:1.5rem 2rem;">
+
+        <!-- Glow Backdrop Effect -->
+        <div
+          style="position:absolute; width:450px; height:450px; border-radius:50%; background:radial-gradient(circle, rgba(239,68,68,0.18) 0%, rgba(245,158,11,0.12) 40%, transparent 70%); filter:blur(40px); pointer-events:none; z-index:0;">
+        </div>
+
+        <div class="slide-tag anim-1"
+          style="margin-bottom:1.2rem; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#fca5a5; position:relative; z-index:1;">
+          <i class="fas fa-fire-flame-curved"></i> SPECIAL OUTRO • STATUS VALIDASI KELOMPOK 10
+        </div>
+
+        <div class="tilt-card anim-2"
+          style="max-width:880px; width:100%; padding:2.2rem 2.8rem; border:1.5px solid rgba(239,68,68,0.35); box-shadow:0 20px 50px rgba(0,0,0,0.7), 0 0 35px rgba(239,68,68,0.2); position:relative; z-index:1; background:rgba(15,23,42,0.85); backdrop-filter:blur(16px); border-radius:18px;">
+
+          <div style="font-size:2.4rem; color:rgba(245,158,11,0.3); line-height:1; margin-bottom:-0.6rem;">
+            <i class="fas fa-quote-left"></i>
+          </div>
+
+          <!-- Setup Line -->
+          <p
+            style="font-size:1.25rem; font-weight:600; color:#cbd5e1; letter-spacing:0.4px; margin-bottom:1.1rem; font-family:'Space Grotesk',sans-serif;">
+            &ldquo;Ga takut disaingin sama masa lalunya dan 10 <span style="color:#38bdf8; font-style:italic;">just
+              friend</span>-nya...&rdquo;
+          </p>
+
+          <!-- Divider with icon -->
+          <div
+            style="display:flex; align-items:center; justify-content:center; gap:12px; margin:0.8rem auto 1.3rem; max-width:320px;">
+            <div style="flex:1; height:1px; background:linear-gradient(90deg, transparent, rgba(239,68,68,0.5));"></div>
+            <span style="color:#ef4444; font-size:1rem;"><i class="fas fa-bolt-lightning fa-beat"></i></span>
+            <div style="flex:1; height:1px; background:linear-gradient(90deg, rgba(239,68,68,0.5), transparent);"></div>
+          </div>
+
+          <!-- Punchline -->
+          <div
+            style="font-size:0.95rem; font-weight:800; color:#f59e0b; text-transform:uppercase; letter-spacing:2px; margin-bottom:0.4rem; font-family:'JetBrains Mono',monospace;">
+            ⚠️ SV KELOMPOK 10 ⚠️
+          </div>
+
+          <h1
+            style="font-size:2.55rem; font-weight:900; font-family:'Space Grotesk',sans-serif; line-height:1.18; margin:0 0 1.4rem; background:linear-gradient(135deg, #ffffff 15%, #fca5a5 50%, #f59e0b 85%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 4px 16px rgba(239,68,68,0.5));">
+            &ldquo;LEBIH TAKUT ELAN JAWAB PERTANYAAN&rdquo;
+          </h1>
+
+          <!-- 3 Parody Status Badges -->
+
+        </div>
+
+
+
+      </div>
+    </section>
+
+
+  </main>
+
+  <!-- Presenter Talking Notes Drawer (Key: N) -->
+  <aside class="speaker-drawer" id="speaker-drawer">
+    <div
+      style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-color);">
+      <strong style="font-size: 0.82rem; color: var(--accent-cyan); display: flex; align-items: center; gap: 6px;">
+        <i class="fas fa-sticky-note"></i> Catatan Pembicara (Presenter Notes)
+      </strong>
+      <button onclick="toggleNotesDrawer()"
+        style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+    <div id="speaker-notes-text"
+      style="font-size: 0.78rem; color: #cbd5e1; line-height: 1.5; max-height: 220px; overflow-y: auto;">
+      Gunakan catatan ini sebagai panduan narasi pitching di hadapan dosen pengampu.
+    </div>
+  </aside>
+
+  <!-- Grid Thumbnail Modal (Key: M) -->
+  <div class="grid-modal" id="grid-modal">
+    <div
+      style="max-width: 1200px; margin: 0 auto 1.2rem; display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem;">Ringkasan Semua Slide (18 Slide)</h2>
+      <button onclick="toggleGridOverview()"
+        style="background: rgba(255,255,255,0.1); border: 1px solid var(--border-color); color: white; padding: 5px 12px; border-radius: 8px; cursor: pointer;">
+        <i class="fas fa-times"></i> Tutup (ESC)
+      </button>
+    </div>
+    <div class="thumb-grid">
+      <div class="thumb-card" onclick="goToSlide(1)"><strong>Slide 1</strong><br><small
+          style="color:var(--text-muted)">Cover &amp; Identitas</small></div>
+      <div class="thumb-card" onclick="goToSlide(2)"><strong>Slide 2</strong><br><small
+          style="color:var(--accent-cyan)">Saran 1: Timeline Proyek</small></div>
+      <div class="thumb-card" onclick="goToSlide(3)"><strong>Slide 3</strong><br><small
+          style="color:var(--accent-blue)">Saran 2: Pembagian Tugas</small></div>
+      <div class="thumb-card" onclick="goToSlide(4)"><strong>Slide 4</strong><br><small
+          style="color:var(--accent-green)">Saran 3: Kemitraan Instansi</small></div>
+      <div class="thumb-card" onclick="goToSlide(5)"><strong>Slide 5</strong><br><small
+          style="color:var(--accent-amber)">Saran 4: Privasi Data UU PDP</small></div>
+      <div class="thumb-card" onclick="goToSlide(6)"><strong>Slide 6</strong><br><small
+          style="color:var(--text-muted)">Analisis Kebutuhan SRS</small></div>
+      <div class="thumb-card" onclick="goToSlide(7)"><strong>Slide 7</strong><br><small
+          style="color:var(--text-muted)">Use Case &amp; Aktor</small></div>
+      <div class="thumb-card" onclick="goToSlide(8)"><strong>Slide 8</strong><br><small
+          style="color:var(--text-muted)">Diagram Aktivitas (4 Tahap)</small></div>
+      <div class="thumb-card" onclick="goToSlide(9)"><strong>Slide 9</strong><br><small
+          style="color:var(--text-muted)">Arsitektur 3-Tier</small></div>
+      <div class="thumb-card" onclick="goToSlide(10)"><strong>Slide 10</strong><br><small
+          style="color:var(--text-muted)">Skema ERD Database</small></div>
+      <div class="thumb-card" onclick="goToSlide(11)"><strong>Slide 11</strong><br><small
+          style="color:var(--accent-red)">Prototype Mobile Warga</small></div>
+      <div class="thumb-card" onclick="goToSlide(12)"><strong>Slide 12</strong><br><small
+          style="color:var(--accent-cyan)">Prototype Mobile Petugas</small></div>
+      <div class="thumb-card" onclick="goToSlide(13)"><strong>Slide 13</strong><br><small
+          style="color:var(--accent-blue)">Prototype Web Dispatcher</small></div>
+      <div class="thumb-card" onclick="goToSlide(14)"><strong>Slide 14</strong><br><small
+          style="color:var(--accent-amber)">Prototype Super Admin</small></div>
+      <div class="thumb-card" onclick="goToSlide(15)"><strong>Slide 15</strong><br><small
+          style="color:var(--text-muted)">Manajemen Risiko Teknis</small></div>
+      <div class="thumb-card" onclick="goToSlide(16)"><strong>Slide 16</strong><br><small
+          style="color:var(--accent-cyan)">Roadmap Sprint 8–14</small></div>
+      <div class="thumb-card" onclick="goToSlide(17)"><strong>Slide 17</strong><br><small
+          style="color:var(--accent-green)">Kesimpulan &amp; Sprint 1</small></div>
+      <div class="thumb-card" onclick="goToSlide(18)"><strong>Slide 18</strong><br><small
+          style="color:var(--accent-red)">Outro: SV Kelompok 10</small></div>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 18;
+    let isLaserActive = false;
+    let dispatcherMap = null;
+
+    // Web Audio Sound Generator
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playClick() {
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.06);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.06);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.06);
+      } catch (_) { }
+    }
+
+    // Inisialisasi Peta Leaflet Interaktif pada Slide 12
+    function initDispatcherMap() {
+      const container = document.getElementById('dispatcher-leaflet-map');
+      if (!container) return;
+
+      if (dispatcherMap) {
+        dispatcherMap.invalidateSize();
+        return;
+      }
+
+      try {
+        // Koordinat Kota Lhokseumawe (5.1802, 97.1420)
+        dispatcherMap = L.map('dispatcher-leaflet-map', {
+          zoomControl: false,
+          attributionControl: false,
+          dragging: true,
+          scrollWheelZoom: false,
+          doubleClickZoom: false
+        }).setView([5.1802, 97.1420], 14);
+
+        // Ubin Peta OpenStreetMap Resmi (100% Bebas API Key & Tanpa Watermark)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          subdomains: 'abc',
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(dispatcherMap);
+
+        // Fungsi pembantu marker HTML kustom
+        const createMarkerIcon = (bgColor, iconClass, label, hasPulse = false) => {
+          return L.divIcon({
+            className: 'custom-leaflet-pin',
+            html: `
+              <div style="position:relative; display:flex; flex-direction:column; align-items:center;">
+                ${hasPulse ? '<div style="position:absolute; top:-3px; width:28px; height:28px; border-radius:50%; background:rgba(0,136,255,0.4); animation:pulseAura 2s infinite; z-index:1;"></div>' : ''}
+                <div style="position:relative; z-index:2; background:${bgColor}; color:white; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; box-shadow:0 0 10px rgba(0,0,0,0.8); border:1.5px solid white;">
+                  <i class="${iconClass}"></i>
+                </div>
+                <div style="background:rgba(15,23,42,0.92); color:white; padding:1px 4px; border-radius:3px; font-size:6px; font-weight:800; white-space:nowrap; margin-top:2px; border:1px solid rgba(255,255,255,0.2); font-family:'JetBrains Mono',monospace;">
+                  ${label}
+                </div>
+              </div>
+            `,
+            iconSize: [30, 36],
+            iconAnchor: [15, 18]
+          });
+        };
+
+        // 1. Marker TKP Insiden #INC-081 (Merah Berdenyut)
+        const incMarker = L.marker([5.1818, 97.1438], {
+          icon: createMarkerIcon('#ef4444', 'fas fa-triangle-exclamation', '🚨 #INC-081 (Klaster 2 Saksi)', true)
+        }).addTo(dispatcherMap);
+        incMarker.bindPopup('<b style="color:#ef4444;">🚨 Lakalantas Jl. Merdeka</b><br><small>2 Saksi Tergabung (&lt; 150m)</small>');
+
+        // 2. Marker Pos Stasiun POS-EMS-01 (Ambulans PMI Kota)
+        const emsMarker = L.marker([5.1735, 97.1350], {
+          icon: createMarkerIcon('#10b981', 'fas fa-truck-medical', 'POS-EMS-01')
+        }).addTo(dispatcherMap);
+        emsMarker.bindPopup('<b>🚑 POS-EMS-01 Ambulans PMI</b><br><small>Armada Ditugaskan ke TKP</small>');
+
+        // 3. Marker Pos Stasiun POS-DK-01 (Damkar Kota)
+        const dkMarker = L.marker([5.1885, 97.1475], {
+          icon: createMarkerIcon('#f59e0b', 'fas fa-fire-extinguisher', 'POS-DK-01')
+        }).addTo(dispatcherMap);
+        dkMarker.bindPopup('<b>🚒 POS-DK-01 Damkar Pusat</b><br><small>Siaga 3 Unit Armada</small>');
+
+        // 4. Marker Pos Stasiun POS-POL-01 (Polsek Banda Sakti)
+        const polMarker = L.marker([5.1782, 97.1395], {
+          icon: createMarkerIcon('#06b6d4', 'fas fa-shield-halved', 'POS-POL-01')
+        }).addTo(dispatcherMap);
+        polMarker.bindPopup('<b>🚓 POS-POL-01 Polsek Banda Sakti</b><br><small>Unit Reaksi Cepat Siaga</small>');
+
+        // 5. Garis Rute Dinamis ke TKP (Polyline Putus-Putus Hijau)
+        const routePoints = [
+          [5.1735, 97.1350], // Pos Ambulans POS-EMS-01
+          [5.1818, 97.1438]  // TKP Insiden #INC-081
+        ];
+        // Sembunyikan static overlay setelah Leaflet aktif sepenuhnya
+        const staticOverlay = document.querySelector('.map-static-overlay');
+        if (staticOverlay) {
+          staticOverlay.style.display = 'none';
+        }
+        L.polyline(routePoints, {
+          color: '#34d399',
+          weight: 3,
+          opacity: 0.85,
+          dashArray: '6, 6'
+        }).addTo(dispatcherMap);
+
+        setTimeout(() => {
+          dispatcherMap.invalidateSize();
+        }, 250);
+      } catch (e) {
+        console.warn('Leaflet map initialization:', e);
+      }
+    }
+
+    function showSlide(index) {
+      if (index < 1) index = 1;
+      if (index > totalSlides) index = totalSlides;
+      currentSlide = index;
+
+      document.querySelectorAll('.slide').forEach((s, idx) => {
+        const isActive = idx + 1 === currentSlide;
+        s.classList.toggle('active', isActive);
+        if (isActive) {
+          const notes = s.getAttribute('data-notes') || 'Tidak ada catatan khusus.';
+          const notesEl = document.getElementById('speaker-notes-text');
+          if (notesEl) notesEl.innerText = notes;
+        }
+      });
+
+      // Inisialisasi peta Leaflet saat membuka Slide 12
+      if (currentSlide === 13) {
+        setTimeout(initDispatcherMap, 50);
+        setTimeout(() => { if (dispatcherMap) dispatcherMap.invalidateSize(); }, 200);
+      }
+
+      playClick();
+    }
+
+    function nextSlide() { if (currentSlide < totalSlides) showSlide(currentSlide + 1); }
+    function prevSlide() { if (currentSlide > 1) showSlide(currentSlide - 1); }
+    window.addEventListener('beforeprint', () => {
+      initDispatcherMap();
+      if (dispatcherMap) dispatcherMap.invalidateSize();
+    });
+
+    // Inisialisasi saat pertama kali load bila di slide 12
+    window.addEventListener('DOMContentLoaded', () => {
+      if (currentSlide === 13) setTimeout(initDispatcherMap, 100);
+    });
+
+    function goToSlide(num) {
+      showSlide(num);
+      const modal = document.getElementById('grid-modal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function toggleNotesDrawer() {
+      document.getElementById('speaker-drawer').classList.toggle('active');
+    }
+    function toggleGridOverview() {
+      document.getElementById('grid-modal').classList.toggle('active');
+    }
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => { });
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => { });
+      }
+    }
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') nextSlide();
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSlide();
+      else if (e.key === 'f' || e.key === 'F') toggleFullScreen();
+      else if (e.key === 'n' || e.key === 'N') toggleNotesDrawer();
+      else if (e.key === 'm' || e.key === 'M') toggleGridOverview();
+      else if (e.key === 'l' || e.key === 'L') toggleLaser();
+      else if (e.key === 'Escape') {
+        document.getElementById('grid-modal').classList.remove('active');
+        document.getElementById('speaker-drawer').classList.remove('active');
+      } else if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey) {
+        window.print();
+      }
+    });
+
+    // Touch Swipe Navigation
+    let touchStartX = 0, touchStartY = 0, touchEndX = 0, touchEndY = 0;
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 1) {
+        touchEndX = e.changedTouches[0].clientX;
+        touchEndY = e.changedTouches[0].clientY;
+        const diffX = touchEndX - touchStartX;
+        const diffY = touchEndY - touchStartY;
+        if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY) * 1.3) {
+          if (diffX < 0) nextSlide();
+          else prevSlide();
+        }
+      }
+    }, { passive: true });
+
+    // Laser Pointer Toggle
+    function toggleLaser() {
+      isLaserActive = !isLaserActive;
+      const canvas = document.getElementById('laser-canvas');
+      if (canvas) canvas.style.display = isLaserActive ? 'block' : 'none';
+    }
+    (function initLaser() {
+      const canvas = document.getElementById('laser-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      window.addEventListener('mousemove', (e) => {
+        if (!isLaserActive) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.beginPath();
+        ctx.arc(e.clientX, e.clientY, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#ff334b';
+        ctx.shadowColor = '#ff334b';
+        ctx.shadowBlur = 18;
+        ctx.fill();
+      });
+    })();
+
+    // Ambient Particle Canvas
+    (function initCanvas() {
+      const canvas = document.getElementById('ambient-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      const particles = [];
+      const count = 35;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          vx: (Math.random() - 0.5) * 0.4,
+          vy: (Math.random() - 0.5) * 0.4,
+          radius: Math.random() * 2 + 1,
+          alpha: Math.random() * 0.3 + 0.08
+        });
+      }
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+        particles.forEach((p, idx) => {
+          p.x += p.vx; p.y += p.vy;
+          if (p.x < 0) p.x = width; if (p.x > width) p.x = 0;
+          if (p.y < 0) p.y = height; if (p.y > height) p.y = 0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(6, 182, 212, ${p.alpha})`;
+          ctx.fill();
+          for (let j = idx + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+            if (dist < 120) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(6, 182, 212, ${0.1 * (1 - dist / 120)})`;
+              ctx.lineWidth = 0.7;
+              ctx.stroke();
+            }
+          }
+        });
+        requestAnimationFrame(animate);
+      }
+      animate();
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+    })();
+
+    // Inisialisasi awal saat halaman termuat dengan dukungan URL Hash (#12) atau Query (?slide=12)
+    window.addEventListener('DOMContentLoaded', () => {
+      const hashSlide = parseInt(window.location.hash.replace('#', ''), 10);
+      const urlSlide = parseInt(new URLSearchParams(window.location.search).get('slide'), 10);
+      let target = 1;
+      if (!isNaN(hashSlide) && hashSlide >= 1 && hashSlide <= totalSlides) {
+        target = hashSlide;
+      } else if (!isNaN(urlSlide) && urlSlide >= 1 && urlSlide <= totalSlides) {
+        target = urlSlide;
+      }
+      showSlide(target);
+    });
+
+    window.addEventListener('hashchange', () => {
+      const h = parseInt(window.location.hash.replace('#', ''), 10);
+      if (!isNaN(h) && h >= 1 && h <= totalSlides && h !== currentSlide) {
+        showSlide(h);
+      }
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,69 @@
+# =========================================================
+# Siap Siaga (Capstone Project) - Root .gitignore
+# =========================================================
+
+# OS & System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# IDE & Editors
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Logs & Temporary Files
+*.log
+temp_*
+*_check.png
+page*_verified.png
+
+# Node.js & Python
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Runtime User Uploads (Web/PHP API)
+api/uploads/*
+!api/uploads/.gitkeep
+
+# Flutter / Dart Build & Cache Artifacts (regenerated via `flutter pub get`)
+**/.dart_tool/
+**/build/
+**/.pub-cache/
+**/.pub/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/doc/api/
+**/coverage/
+**/.widget_preview/
+**/app.*.symbols
+**/app.*.map.json
+
+# Flutter Platform Ephemeral & Local SDK Configs
+**/android/.gradle/
+**/android/local.properties
+**/android/captures/
+**/android/.cxx/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/android/**/*.keystore
+**/android/**/*.jks
+**/android/**/key.properties
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/.last_build_id
+**/ios/Pods/
+**/macos/Flutter/ephemeral/
+**/macos/Pods/
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/

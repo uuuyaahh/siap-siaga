@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Naskah Presentasi Pitching Capstone: Siap Siaga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #dc2626;
+      --secondary: #0284c7;
+      --dark: #0f172a;
+      --light: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --accent-green: #059669;
+      --accent-amber: #d97706;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background-color: #f1f5f9;
+      color: var(--text);
+      line-height: 1.65;
+      padding: 2.5rem 1rem;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 3rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+    .header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .badge {
+      display: inline-block;
+      background: #fee2e2;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.1rem;
+      color: var(--dark);
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+    .meta {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .meta strong { color: var(--dark); }
+    .slide-card {
+      margin-bottom: 2rem;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+      page-break-inside: avoid;
+    }
+    .slide-header {
+      background: #f8fafc;
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slide-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slide-time {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #e2e8f0;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .slide-body {
+      padding: 1.25rem;
+    }
+    .slide-cue {
+      font-size: 0.78rem;
+      color: var(--secondary);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f0f9ff;
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+    .speech {
+      font-size: 0.95rem;
+      color: #334155;
+      line-height: 1.7;
+    }
+    .speech p { margin-bottom: 0.75rem; }
+    .speech p:last-child { margin-bottom: 0; }
+    .highlight {
+      font-weight: 700;
+      color: var(--dark);
+    }
+    .print-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--dark);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 9999px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+    .print-btn:hover { background: var(--primary); transform: translateY(-2px); }
+    @media print {
+      body { background: white; padding: 0; }
+      .container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+      .print-btn { display: none; }
+      .slide-card { break-inside: avoid; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <div class="badge"><i class="fas fa-scroll"></i> Naskah Pembicara Resmi</div>
+      <h1>Pitching Capstone: Siap Siaga</h1>
+      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 0.75rem;">
+        Sistem Informasi Pelaporan Insiden & Tanggap Darurat Cepat Berbasis Geolocation & Multi-Media Real-Time
+      </p>
+      <div class="meta">
+        <span><strong>Mata Kuliah:</strong> Capstone Project</span>
+        <span><strong>Dosen:</strong> Dr. Eng. Defry Hamdhana</span>
+        <span><strong>Durasi:</strong> 8 – 11 Menit (14 Slide Lengkap Berbasis Riset)</span>
+      </div>
+    </div>
+
+    <!-- Slide 1 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-play-circle"></i> Slide 1: Cover & Pembuka</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Judul Utama Siap Siaga & Tagline Sistem</div>
+        <div class="speech">
+          <p>"Assalamu’alaikum Warahmatullahi Wabarakatuh, Selamat pagi/siang Bapak Dr. Eng. Defry Hamdhana dan rekan-rekan sekalian.</p>
+          <p>Perkenalkan, saya [Sebutkan Nama Anda]. Hari ini saya akan mempresentasikan pengajuan ide proyek Capstone yang kami kembangkan, yaitu <span class="highlight">Siap Siaga</span>: Sistem Informasi Pelaporan Insiden & Tanggap Darurat Cepat Berbasis Geolocation & Multi-Media Real-Time.</p>
+          <p>Proyek ini hadir untuk memecahkan salah satu masalah paling mendasar di masyarakat perkotaan saat ini: yaitu <span class="highlight">keterlambatan penanganan tanggap darurat</span> saat insiden kritis terjadi di lapangan. Mari kita masuk ke latar belakang masalahnya."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-exclamation-triangle"></i> Slide 2: Latar Belakang Masalah Kritis</span>
+        <span class="slide-time">~55 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Grafik Kesenjangan Respon ~30-45 Mnt vs &lt; 1 Mnt & 3 Titik Kritis Keterlambatan</div>
+        <div class="speech">
+          <p>"Bapak dan rekan-rekan sekalian, ketika terjadi kecelakaan jalan raya, kebakaran, atau tindak kriminalitas, <span class="highlight">faktor penentu keselamatan nyawa adalah kecepatan respon</span>.</p>
+          <p>Namun dalam metode pelaporan konvensional saat ini—seperti telepon darurat manual atau pesan WhatsApp—waktu yang dibutuhkan dari saat saksi melapor hingga armada bantuan tiba rata-rata memakan waktu <span class="highlight">30 hingga 45 menit</span>.</p>
+          <p>Ada <span class="highlight">3 titik kritis keterlambatan</span> yang menjadi hambatan utama di lapangan:</p>
+          <p>1. <strong>Kondisi Saksi Panik & Patokan Lisan Bias:</strong> Saksi di TKP dalam kondisi syok kesulitan mendeskripsikan alamat secara verbal via telepon (+10 Menit terbuang).<br>
+          2. <strong>Informasi Hoaks & Verifikasi Lambat:</strong> Laporan viral di medsos tanpa koordinat geotag valid memperlambat proses verifikasi petugas (+15 Menit terbuang).<br>
+          3. <strong>Armada Tersesat Saat Menuju TKP:</strong> Sebanyak 65% armada darurat salah arah karena tidak ada panduan titik koordinat GPS presisi (+10 Menit).</p>
+          <p>Keterlambatan bahkan hanya 5 menit di fase awal ini berisiko fatal bagi peluang hidup korban di TKP."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 3 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-microscope"></i> Slide 3: Riset 1 - Standar Medis "Golden Hour"</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Statistik 75% Survival Rate, Masa Kritis 60 Menit (WHO & Kemenkes RI)</div>
+        <div class="speech">
+          <p>"Sebagai landasan ilmiah pertama, kami merujuk pada standar medis <span class="highlight">The Golden Hour</span> dari World Health Organization (WHO) dan Standar SPGDT Kementerian Kesehatan RI.</p>
+          <p>Riset medis membuktikan bahwa <span class="highlight">75% peluang keselamatan jiwa korban trauma berat ditentukan pada 60 menit pertama</span> pasca insiden. Target respon armada internasional idealnya adalah <strong>kurang dari 8 hingga 10 menit</strong>.</p>
+          <p>Siap Siaga dirancang khusus untuk memangkas proses pelaporan dari hitungan menit menjadi <span class="highlight">kurang dari 1 menit</span>, serta memandu navigasi armada tiba tepat waktu agar intervensi medis terjadi dalam masa emas Golden Hour ini."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-satellite"></i> Slide 4: Riset 2 - Akurasi Spasial & GPS Hardware</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 65% Armada Tersesat, Presisi ±5m (PLOS ONE & Riset SPGDT UGM 2023)</div>
+        <div class="speech">
+          <p>"Landasan ilmiah kedua menjawab pertanyaan: bagaimana cara memastikan armada tiba di lokasi yang tepat tanpa tersesat?</p>
+          <p>Berdasarkan studi dari <strong>Jurnal Ilmiah PLOS ONE</strong> dan Riset SPGDT Universitas Gadjah Mada (2023), sebanyak <strong>65% kegagalan respon darurat disebabkan armada tersesat</strong> akibat deskripsi patokan lisan yang ambigu.</p>
+          <p>Temuan ilmiah membuktikan bahwa penguncian koordinat otomatis via <span class="highlight">Location-Based Services (LBS) dan Hardware GPS mampu memangkas waktu Call-to-Dispatch hingga 78%</span>, dengan akurasi presisi <strong>±5 meter</strong>. Modul ini kami tanamkan langsung pada aplikasi mobile Flutter Siap Siaga."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 5 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-user-shield"></i> Slide 5: Riset 3 - Anonimitas & Bystander Effect</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Bystander Effect, Peningkatan Partisipasi 3.4x (+340%) (Journal of Public Safety)</div>
+        <div class="speech">
+          <p>"Masalah psikologis yang sering terjadi di TKP kriminalitas adalah fenomena <strong>Bystander Effect</strong>, di mana lebih dari 70% warga yang menyaksikan kejadian justru memilih diam karena takut identitasnya bocor ke pelaku.</p>
+          <p>Berdasarkan riset dari <strong>Journal of Public Safety</strong>, jaminan perlindungan identitas anonim terbukti secara empiris <span class="highlight">meningkatkan keberanian dan partisipasi laporan warga hingga 3.4 kali lipat (+340%)</span>.</p>
+          <p>Oleh karena itu, Siap Siaga menyediakan fitur <span class="highlight">Lapor Anonim Terenkripsi</span> yang diperkuat verifikasi anti-hoaks berbasis hardware (GPS & Live Camera), sehingga saksi merasa aman terlindungi saat melapor."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 6 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-map-location-dot"></i> Slide 6: Riset 4 - Web GIS Radar & Common Operational Picture</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Penurunan Rute Salah 92% & Akselerasi Keputusan 60% (Esri GIS Research)</div>
+        <div class="speech">
+          <p>"Dari sisi petugas dispatcher, daftar laporan dalam bentuk tabel teks biasa membuat operator lambat menentukan armada mana yang posisinya paling dekat dengan TKP.</p>
+          <p>Riset dari <strong>Esri GIS Research</strong> menunjukkan bahwa visualisasi peta spasial (<em>Common Operational Picture</em>) mampu <span class="highlight">menurunkan kesalahan rute hingga 92%</span> dan mempercepat pengambilan keputusan komando hingga <strong>60%</strong>.</p>
+          <p>Untuk itu, kami membangun dashboard dispatcher berbasis <span class="highlight">Web GIS Leaflet radar</span> yang tersinkronisasi secara real-time untuk memetakan sebaran insiden dan rute armada tercepat."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 7 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-lightbulb"></i> Slide 7: Konsep Solusi & 4 Pilar Inovasi</span>
+        <span class="slide-time">~50 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 4 Pilar Inovasi Siap Siaga & Simulator Mobile App</div>
+        <div class="speech">
+          <p>"Menerjemahkan seluruh landasan riset tadi, Siap Siaga menghadirkan <span class="highlight">4 Pilar Inovasi Utama</span>:</p>
+          <p>1. <strong>Tombol SOS Panik 1-Klik:</strong> Dalam kondisi darurat mendesak, saksi cukup menekan tombol SOS untuk mengirimkan sinyal bahaya dan koordinat instan dalam hitungan detik.<br>
+          2. <strong>Auto-Lock GPS & Bukti Foto Live:</strong> Kamera langsung di dalam aplikasi mengunci titik latitude/longitude dan timestamp secara otomatis.<br>
+          3. <strong>Mode Lapor Anonim Terenkripsi:</strong> Menyembunyikan identitas saksi dari publik demi perlindungan warga.<br>
+          4. <strong>Live Timeline Status:</strong> Pelapor dapat memantau status penanganan secara transparan: dari Diterima, Diverifikasi, Armada Meluncur, hingga Selesai ditangani."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 8 -->
+    <div class="slide-card" style="border-left: 4px solid var(--secondary);">
+      <div class="slide-header" style="background: #f0f9ff;">
+        <span class="slide-num" style="color: var(--secondary);"><i class="fas fa-route"></i> Slide 8: Alur Kerja Sistem (End-to-End Workflow)</span>
+        <span class="slide-time">~50 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 4 Tahapan Alur - Saksi Melapor, Transmisi API, Radar Dispatcher, Navigasi Armada TKP</div>
+        <div class="speech">
+          <p>"Berikut adalah alur kerja sistem Siap Siaga secara menyeluruh dari hulu ke hilir:</p>
+          <p>1. <strong>Langkah 1 (Saksi Melapor):</strong> Saksi di TKP membuka aplikasi Flutter dan menekan tombol SOS atau mengambil foto kondisi insiden. Sensor GNSS ponsel mengunci koordinat GPS ±5 meter secara otomatis.<br>
+          2. <strong>Langkah 2 (Transmisi & Validasi API):</strong> Payload JSON ringan dikirim ke REST API PHP. Server langsung memvalidasi geofencing wilayah dan mencatat insiden ke database MySQL.<br>
+          3. <strong>Langkah 3 (Pemantauan Radar Web GIS):</strong> Pada layar command center, Leaflet GIS langsung membunyikan sirene alert dan memunculkan pin merah berdenyut di lokasi presisi insiden.<br>
+          4. <strong>Langkah 4 (Dispatch Armada & Navigasi TKP):</strong> Dispatcher menginstruksikan armada ambulans/damkar/polisi terdekat dan mengirimkan rute navigasi langsung menuju titik koordinat TKP tanpa tersesat.</p>
+          <p>Seluruh alur ini memangkas waktu penanganan dari puluhan menit menjadi hitungan detik."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 9 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-balance-scale"></i> Slide 9: Studi Banding (Benchmarking)</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Tabel Matriks Komparasi 4 Parameter Penilaian</div>
+        <div class="speech">
+          <p>"Jika dibandingkan dengan sistem yang ada saat ini, keunggulan Siap Siaga sangat nyata:</p>
+          <p>• Pada parameter <strong>Kecepatan Lapor</strong>: Metode konvensional memakan 3–7 menit mengetik, SP4N-LAPOR berhari-hari, sedangkan Siap Siaga <span class="highlight">&lt; 1 Menit</span>.<br>
+          • Pada parameter <strong>Akurasi Lokasi</strong>: Metode konvensional mengandalkan patokan lisan yang bias, sementara Siap Siaga menggunakan <span class="highlight">penguncian koordinat GPS Hardware</span>.<br>
+          • Pada parameter <strong>Fokus Kasus</strong>: Sistem kami didedikasikan murni untuk <span class="highlight">Kedaruratan TKP</span>, bukan keluhan administratif.<br>
+          • Serta dilengkapi <strong>Live Radar Dispatching</strong> yang memantau pergerakan insiden secara real-time."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 10 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-users"></i> Slide 10: Stakeholder Mapping</span>
+        <span class="slide-time">~40 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 3 Aktor Utama (Warga/Pelapor, Petugas Dispatcher, Pimpinan/Admin)</div>
+        <div class="speech">
+          <p>"Sistem Siap Siaga melibatkan 3 peran aktor yang terintegrasi:</p>
+          <p>1. <strong>Warga / Pelapor:</strong> Pengguna aplikasi mobile Flutter yang mengirimkan laporan cepat atau sinyal SOS di lapangan.<br>
+          2. <strong>Petugas Dispatcher:</strong> Operator di command center yang memvalidasi laporan, memantau radar Web GIS, dan mengarahkan armada darurat ke TKP.<br>
+          3. <strong>Pimpinan & Admin:</strong> Pengambil kebijakan yang memanfaatkan dashboard analitik untuk memantau KPI respon rata-rata kota dan mengevaluasi titik rawan insiden."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 11 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-layer-group"></i> Slide 11: Arsitektur Sistem & Tech Stack</span>
+        <span class="slide-time">~45 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 3 Blok Tumpukan Teknologi (Flutter, PHP REST API, Leaflet GIS)</div>
+        <div class="speech">
+          <p>"Secara arsitektur teknis, sistem ini dibangun di atas pondasi teknologi yang teruji, ringan, dan mandiri:</p>
+          <p>• Di sisi <strong>Frontend Mobile:</strong> Menggunakan <strong>Flutter (Dart)</strong> dengan package <code>geolocator</code> dan <code>image_picker</code> untuk performa native yang gegas.<br>
+          • Di sisi <strong>Backend & Database:</strong> Memanfaatkan <strong>RESTful API berbasis PHP & MySQL</strong> untuk transmisi data payload JSON ultra-ringan.<br>
+          • Di sisi <strong>Web Command Radar:</strong> Menggunakan <strong>Leaflet.js Web GIS</strong> dengan OpenStreetMap untuk visualisasi radar spasial real-time yang bebas biaya lisensi."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 12 -->
+    <div class="slide-card" style="border-left: 4px solid var(--primary);">
+      <div class="slide-header" style="background: #fef2f2;">
+        <span class="slide-num" style="color: var(--primary);"><i class="fas fa-shield-virus"></i> Slide 12: Mitigasi Laporan Palsu (4 Lapis Proteksi)</span>
+        <span class="slide-time">~60 Detik (Krusial)</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 4 Kartu Pengaman Algoritma (Geofencing GPS, Live Camera, Device Fingerprint, Spatial Clustering)</div>
+        <div class="speech">
+          <p>"Jika Bapak Dosen menanyakan: <em>'Bagaimana mitigasi sistem terhadap laporan palsu atau prank pada mode anonim?'</em></p>
+          <p>Kami telah merancang <span class="highlight">4 Lapis Proteksi Keamanan Algoritma (4-Layer Security Barrier)</span>:</p>
+          <p>1. <strong>Pagar Geofencing GPS Hardware:</strong> Koordinat dikunci dari sensor perangkat. Laporan di luar batas wilayah atau anomali jarak langsung ditandai berisiko tinggi oleh server.<br>
+          2. <strong>Wajib Live Camera:</strong> Foto TKP wajib diambil langsung detik itu juga. Akses ke galeri dinonaktifkan untuk mencegah unggahan foto lama/hoaks dari internet.<br>
+          3. <strong>Device Fingerprint & Blacklist Hardware:</strong> Identitas nama disembunyikan dari publik, namun Device UUID fisik HP dicatat server. Jika terbukti mengirim hoaks, ID perangkat fisik tersebut langsung diblokir/blacklist.<br>
+          4. <strong>Validasi Silang Spasial (Clustering):</strong> Algoritma DBSCAN secara otomatis menggabungkan laporan dalam radius berdekatan (&lt;50m) menjadi 1 tiket insiden utama dengan skor validitas tinggi."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 13 -->
+    <div class="slide-card" style="border-left: 4px solid var(--accent-green);">
+      <div class="slide-header" style="background: #f0fdf4;">
+        <span class="slide-num" style="color: var(--accent-green);"><i class="fas fa-cogs"></i> Slide 13: Ketahanan Lapangan & Kelayakan Teknis</span>
+        <span class="slide-time">~50 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: 3 Pilar Teknis - Offline-First SQLite, Fused Location Indoor/Outdoor, Smart Polling 3-4 Detik</div>
+        <div class="speech">
+          <p>"Untuk memastikan sistem tangguh menghadapi kondisi lapangan ekstrem:</p>
+          <p>1. <strong>Offline-First & Auto-Retry Sync:</strong> Payload JSON teks dibuat ultra-ringan (&lt; 2 KB) sehingga tembus di jaringan 2G. Jika sinyal terputus total, laporan disimpan di antrean lokal SQLite dan otomatis disinkronkan saat online kembali.<br>
+          2. <strong>Fused Location Provider:</strong> Mengombinasikan GPS satelit, triangulasi BTS, dan Wi-Fi dengan akurasi ±3–5 meter outdoor dan ±10–15 meter indoor, diperkuat foto bukti TKP.<br>
+          3. <strong>Smart Polling Real-Time (3–4 Detik):</strong> Polling delta-update REST API yang sangat efisien pada Web Radar Leaflet, langsung memicu suara sirene dispatcher seketika insiden baru masuk."</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 14 -->
+    <div class="slide-card">
+      <div class="slide-header">
+        <span class="slide-num"><i class="fas fa-check-circle"></i> Slide 14: Kesimpulan & Penutup</span>
+        <span class="slide-time">~40 Detik</span>
+      </div>
+      <div class="slide-body">
+        <div class="slide-cue"><i class="fas fa-eye"></i> Tampilan di Layar: Kesimpulan Pitching & Slogan Siap Siaga</div>
+        <div class="speech">
+          <p>"Sebagai kesimpulan akhir:</p>
+          <p>1. Siap Siaga memiliki <span class="highlight">landasan riset medis dan spasial yang sangat kokoh</span>.<br>
+          2. Menghadirkan <span class="highlight">dampak kemanusiaan nyata</span> dalam memangkas waktu penanganan sesuai standar <em>Golden Hour</em>.<br>
+          3. Dilengkapi <span class="highlight">mitigasi keamanan anti-hoaks 4 lapis</span> berbasis hardware dan algoritma spasial.<br>
+          4. Serta didukung <span class="highlight">arsitektur teknologi yang realistis dan siap dieksekusi</span> pada proyek Capstone ini.</p>
+          <p>Dengan moto kami: <strong>'Siap Siaga: Cepat Melapor, Tepat Menolong, Aman Terlindungi'</strong>, kami optimis ide proyek ini sangat layak untuk disetujui.</p>
+          <p>Demikian presentasi dari saya, terima kasih atas perhatian Bapak Dr. Defry dan rekan-rekan sekalian. Waktu dan tempat saya kembalikan untuk sesi tanya jawab. Wassalamu’alaikum Warahmatullahi Wabarakatuh."</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="print-btn" onclick="window.print()">
+    <i class="fas fa-file-pdf"></i> Cetak Dokumen PDF
+  </button>
+
+</body>
+</html>
