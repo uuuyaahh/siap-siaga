@@ -42,18 +42,18 @@ Pastikan perangkat lunak berikut sudah terpasang di laptop tujuan:
 **Jika menggunakan Laragon:**
 ```bash
 cd C:\laragon\www
-git clone <URL_REPOSITORI_GITHUB_ANDA> "capstone project"
+git clone https://github.com/uuuyaahh/siap-siaga.git "capstone project"
 cd "capstone project"
 ```
 
 **Jika menggunakan XAMPP:**
 ```bash
 cd C:\xampp\htdocs
-git clone <URL_REPOSITORI_GITHUB_ANDA> "capstone project"
+git clone https://github.com/uuuyaahh/siap-siaga.git "capstone project"
 cd "capstone project"
 ```
 
-*(Ganti `<URL_REPOSITORI_GITHUB_ANDA>` dengan URL repo GitHub Anda, misalnya `https://github.com/uuuyaahh/siap-siaga.git`.)*
+*(Repositori utama: https://github.com/uuuyaahh/siap-siaga.git)*
 
 ---
 
