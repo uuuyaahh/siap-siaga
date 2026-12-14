@@ -4,40 +4,153 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../models/incident_model.dart';
 
-class ApiService {
-  // Use 10.0.2.2 for Android Emulator, localhost for Web/Windows, or your local machine IP (e.g. 192.168.1.x)
-  static const String androidEmulatorUrl = 'http://10.0.2.2/capstone project/api/incidents.php';
-  static const String localhostUrl = 'http://localhost/capstone project/api/incidents.php';
+class SubmitReportResult {
+  final Incident? incident;
+  final bool clustered;
+  final String message;
 
-  static String get activeUrl {
-    if (kIsWeb) {
-      return localhostUrl;
-    }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return androidEmulatorUrl;
-    }
-    return localhostUrl;
+  const SubmitReportResult({
+    this.incident,
+    this.clustered = false,
+    this.message = '',
+  });
+}
+
+class ApiService {
+  static String? _customEndpoint;
+  static String? _resolvedEndpoint;
+
+  static void setCustomEndpoint(String? url) {
+    final trimmed = url?.trim() ?? '';
+    _customEndpoint = trimmed.isEmpty ? null : trimmed;
+    _resolvedEndpoint = null;
   }
 
-  /// Get list of all incidents
-  static Future<List<Incident>> fetchIncidents() async {
-    try {
-      final response = await http.get(Uri.parse(activeUrl)).timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> body = jsonDecode(response.body);
-        if (body['success'] == true && body['data'] != null) {
-          final List<dynamic> list = body['data'];
-          return list.map((item) => Incident.fromJson(item)).toList();
+  static String get currentEndpointLabel {
+    if (_customEndpoint != null) return _customEndpoint!;
+    if (_resolvedEndpoint != null) return _resolvedEndpoint!;
+    return candidateEndpoints.first;
+  }
+
+  /// Ordered candidate endpoints so the app works seamlessly on PHP built-in server (:8000),
+  /// Laragon/XAMPP `/capstone project`, or `/siap-siaga` without manual code edits.
+  static List<String> get candidateEndpoints {
+    if (_customEndpoint != null) {
+      return [_customEndpoint!];
+    }
+    final host = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        ? '10.0.2.2'
+        : 'localhost';
+
+    return [
+      'http://$host:8000/api/incidents.php',
+      'http://$host/capstone/api/incidents.php',
+      'http://$host/capstone%20project/api/incidents.php',
+      'http://$host/siap-siaga/api/incidents.php',
+    ];
+  }
+
+  static Future<String> _resolveWorkingEndpoint() async {
+    if (_customEndpoint != null) return _customEndpoint!;
+    if (_resolvedEndpoint != null) return _resolvedEndpoint!;
+
+    for (final url in candidateEndpoints) {
+      try {
+        final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 3));
+        if (res.statusCode == 200 && res.body.contains('"success"')) {
+          _resolvedEndpoint = url;
+          return url;
         }
+      } catch (_) {}
+    }
+    return candidateEndpoints.first;
+  }
+
+  /// Fetch all incidents
+  static Future<List<Incident>> fetchIncidents() async {
+    final primary = await _resolveWorkingEndpoint();
+    final urlsToTry = [
+      primary,
+      ...candidateEndpoints.where((u) => u != primary),
+    ];
+
+    for (final url in urlsToTry) {
+      try {
+        final response = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 6));
+        if (response.statusCode == 200) {
+          final Map<String, dynamic> body = jsonDecode(response.body);
+          if (body['success'] == true && body['data'] != null) {
+            _resolvedEndpoint = url;
+            final List<dynamic> list = body['data'];
+            return list.map((item) => Incident.fromJson(item)).toList();
+          }
+        }
+      } catch (e) {
+        debugPrint('API fetch attempt failed ($url): $e');
       }
-    } catch (e) {
-      debugPrint('API fetch error: $e');
     }
     return [];
   }
 
-  /// Submit a new Incident Report (Cross-platform with XFile support for Web & Mobile)
-  static Future<Incident?> submitReport({
+  /// Fetch single incident by ID for live detail refresh
+  static Future<Incident?> fetchIncidentById(String id) async {
+    try {
+      final endpoint = await _resolveWorkingEndpoint();
+      final uri = Uri.parse('$endpoint?id=${Uri.encodeComponent(id)}');
+      final response = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> body = jsonDecode(response.body);
+        if (body['success'] == true && body['data'] != null) {
+          return Incident.fromJson(body['data']);
+        }
+      }
+    } catch (e) {
+      debugPrint('API fetchIncidentById error: $e');
+    }
+    return null;
+  }
+
+  /// Confirm witness (+1 Saksi) on nearby active incident
+  static Future<SubmitReportResult> confirmWitness({
+    required String incidentId,
+    bool isAnonymous = true,
+    String reporterName = 'Warga Sekitar',
+    String description = 'Saya berada di sekitar lokasi dan turut melihat kejadian ini.',
+  }) async {
+    try {
+      final endpoint = await _resolveWorkingEndpoint();
+      final response = await http
+          .post(
+            Uri.parse(endpoint),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'action': 'confirm_witness',
+              'incidentId': incidentId,
+              'isAnonymous': isAnonymous,
+              'reporterName': reporterName,
+              'description': description,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> body = jsonDecode(response.body);
+        if (body['success'] == true && body['data'] != null) {
+          return SubmitReportResult(
+            incident: Incident.fromJson(body['data']),
+            clustered: true,
+            message: body['message']?.toString() ?? 'Konfirmasi saksi berhasil dicatat.',
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('API confirmWitness error: $e');
+    }
+    return const SubmitReportResult(message: 'Gagal mengirim konfirmasi saksi.');
+  }
+
+  /// Submit a new Incident Report with detailed clustering result
+  static Future<SubmitReportResult> submitReportDetailed({
     required String category,
     required String title,
     required String description,
@@ -52,7 +165,8 @@ class ApiService {
     bool isSOS = false,
   }) async {
     try {
-      final uri = Uri.parse(activeUrl);
+      final endpoint = await _resolveWorkingEndpoint();
+      final uri = Uri.parse(endpoint);
       final request = http.MultipartRequest('POST', uri);
 
       request.fields['category'] = category;
@@ -70,7 +184,11 @@ class ApiService {
       if (imageFile != null) {
         final bytes = await imageFile.readAsBytes();
         request.files.add(
-          http.MultipartFile.fromBytes('mediaFile', bytes, filename: imageFile.name),
+          http.MultipartFile.fromBytes(
+            'mediaFile',
+            bytes,
+            filename: imageFile.name.isNotEmpty ? imageFile.name : 'tkp_photo.jpg',
+          ),
         );
       }
 
@@ -80,12 +198,48 @@ class ApiService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> body = jsonDecode(response.body);
         if (body['success'] == true && body['data'] != null) {
-          return Incident.fromJson(body['data']);
+          return SubmitReportResult(
+            incident: Incident.fromJson(body['data']),
+            clustered: body['clustered'] == true,
+            message: body['message']?.toString() ?? 'Laporan berhasil dikirim.',
+          );
         }
       }
     } catch (e) {
       debugPrint('API submit error: $e');
     }
-    return null;
+    return const SubmitReportResult(message: 'Gagal terhubung ke server Command Center.');
+  }
+
+  /// Backwards-compatible helper returning Incident?
+  static Future<Incident?> submitReport({
+    required String category,
+    required String title,
+    required String description,
+    required String locationName,
+    required double lat,
+    required double lng,
+    required String urgency,
+    required bool isAnonymous,
+    required String reporterName,
+    required String reporterPhone,
+    XFile? imageFile,
+    bool isSOS = false,
+  }) async {
+    final res = await submitReportDetailed(
+      category: category,
+      title: title,
+      description: description,
+      locationName: locationName,
+      lat: lat,
+      lng: lng,
+      urgency: urgency,
+      isAnonymous: isAnonymous,
+      reporterName: reporterName,
+      reporterPhone: reporterPhone,
+      imageFile: imageFile,
+      isSOS: isSOS,
+    );
+    return res.incident;
   }
 }

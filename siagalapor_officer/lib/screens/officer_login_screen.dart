@@ -13,19 +13,22 @@ class OfficerLoginScreen extends StatefulWidget {
 
 class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
   String _selectedStationCode = 'POS-DK-01';
-  final TextEditingController _idController = TextEditingController(text: '199203152018011002');
-  final TextEditingController _nameController = TextEditingController(text: 'Bripka Hendra Kurniawan');
+  final TextEditingController _idController = TextEditingController(text: '199108142016011004');
+  final TextEditingController _nameController = TextEditingController(text: 'Danru Taufik Hidayat');
   final TextEditingController _passwordController = TextEditingController(text: 'siaga112');
   String _selectedRole = 'Komandan Regu / Ka. Tim';
   bool _isOnline = true;
   bool _isSubmitting = false;
   bool _obscurePassword = true;
 
-  final List<Map<String, dynamic>> _stationList = [
+  final List<Map<String, dynamic>> _stationList = const [
     {
       'code': 'POS-DK-01',
       'name': 'Pos Damkar Sektor Kota (Banda Sakti)',
       'agency': 'fire',
+      'defaultOfficer': 'Danru Taufik Hidayat',
+      'defaultNip': '199108142016011004',
+      'defaultRole': 'Komandan Regu / Ka. Tim',
       'icon': Icons.local_fire_department_rounded,
       'color': Color(0xFFDC2626),
     },
@@ -33,6 +36,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POS-DK-02',
       'name': 'Pos Damkar Sektor Muara Satu',
       'agency': 'fire',
+      'defaultOfficer': 'Petugas M. Ridwan',
+      'defaultNip': '199402102019031002',
+      'defaultRole': 'Petugas Pemadam Lapangan',
       'icon': Icons.local_fire_department_rounded,
       'color': Color(0xFFDC2626),
     },
@@ -40,6 +46,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POS-EMS-01',
       'name': 'Markas Ambulans PMI Kota',
       'agency': 'medical',
+      'defaultOfficer': 'dr. Faisal Rahman',
+      'defaultNip': '199011222017041001',
+      'defaultRole': 'Petugas Medis / Paramedis',
       'icon': Icons.emergency_rounded,
       'color': Color(0xFF10B981),
     },
@@ -47,6 +56,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POS-EMS-02',
       'name': 'Posko IGD RSUD Cut Meutia',
       'agency': 'medical',
+      'defaultOfficer': 'Ns. Maya Sari, S.Kep',
+      'defaultNip': '199305192018022005',
+      'defaultRole': 'Petugas Medis / Paramedis',
       'icon': Icons.local_hospital_rounded,
       'color': Color(0xFF10B981),
     },
@@ -54,6 +66,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POLSEK-01',
       'name': 'Polsek Banda Sakti (Patroli Presisi)',
       'agency': 'police',
+      'defaultOfficer': 'Bripka Hendra Kurniawan',
+      'defaultNip': '89040312',
+      'defaultRole': 'Petugas Patroli Lapangan',
       'icon': Icons.shield_rounded,
       'color': Color(0xFF8B5CF6),
     },
@@ -61,6 +76,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POLSEK-02',
       'name': 'Polsek Muara Satu (Patroli Presisi)',
       'agency': 'police',
+      'defaultOfficer': 'Briptu Ilham Saputra',
+      'defaultNip': '95070188',
+      'defaultRole': 'Petugas Patroli Lapangan',
       'icon': Icons.shield_rounded,
       'color': Color(0xFF8B5CF6),
     },
@@ -68,12 +86,15 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'code': 'POSKO-BPBD',
       'name': 'Posko Induk TRC BPBD Kota',
       'agency': 'disaster',
+      'defaultOfficer': 'Ka. Regu Zulkifli',
+      'defaultNip': '198809032014061003',
+      'defaultRole': 'Komandan Regu / Ka. Tim',
       'icon': Icons.thunderstorm_rounded,
       'color': Color(0xFF3B82F6),
     },
   ];
 
-  final List<String> _roleOptions = [
+  final List<String> _roleOptions = const [
     'Komandan Regu / Ka. Tim',
     'Pengemudi Armada (Driver)',
     'Petugas Medis / Paramedis',
@@ -89,9 +110,85 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
     super.dispose();
   }
 
+  void _onStationChanged(String? code) {
+    if (code == null) return;
+    final st = _stationList.firstWhere((s) => s['code'] == code);
+    setState(() {
+      _selectedStationCode = code;
+      _nameController.text = st['defaultOfficer'] as String;
+      _idController.text = st['defaultNip'] as String;
+      _selectedRole = st['defaultRole'] as String;
+    });
+  }
+
+  void _openServerConfigDialog() {
+    final ctrl = TextEditingController(text: OfficerApiService.currentBaseUrlLabel);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF111827),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Pengaturan Server Komando API',
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            fontSize: 15,
+            color: Colors.white,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Otomatis mendeteksi localhost:8000 & Laragon. Isi IP Wi-Fi laptop jika menguji di HP fisik:',
+              style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: ctrl,
+              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12.5),
+              decoration: InputDecoration(
+                hintText: 'http://192.168.1.10:8000/api',
+                filled: true,
+                fillColor: const Color(0xFF1E293B),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              OfficerApiService.setCustomBaseUrl(null);
+              Navigator.pop(ctx);
+            },
+            child: Text('Auto-Detect', style: GoogleFonts.plusJakartaSans(color: const Color(0xFF38BDF8))),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+            onPressed: () {
+              OfficerApiService.setCustomBaseUrl(ctrl.text);
+              Navigator.pop(ctx);
+            },
+            child: Text(
+              'Simpan',
+              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _handleLogin() async {
     final officerId = _idController.text.trim();
-    final name = _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Petugas Siaga';
+    final name = _nameController.text.trim().isNotEmpty
+        ? _nameController.text.trim()
+        : 'Petugas Siaga';
     final password = _passwordController.text.trim();
 
     if (officerId.isEmpty || password.isEmpty) {
@@ -116,6 +213,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       tacticalRole: _selectedRole,
     );
 
+    if (!mounted) return;
     setState(() => _isSubmitting = false);
 
     if (response['success'] == true) {
@@ -130,7 +228,6 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
         isOnline: _isOnline,
       );
 
-      if (!mounted) return;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -138,12 +235,11 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
         ),
       );
     } else {
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFFEF4444),
           content: Text(
-            response['message'] ?? 'Autentikasi gagal.',
+            response['message']?.toString() ?? 'Autentikasi gagal.',
             style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w700),
           ),
         ),
@@ -160,88 +256,84 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       backgroundColor: const Color(0xFF0B0F19),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 12),
-              // App Brand Header
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: const Icon(Icons.security_rounded, color: Colors.white, size: 28),
-                  ),
-                  const SizedBox(width: 14),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
                     children: [
-                      Text(
-                        'Siap Siaga Responder',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 20,
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: stationColor,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: stationColor.withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          currentStation['icon'] as IconData,
                           color: Colors.white,
-                          letterSpacing: 0.5,
+                          size: 26,
                         ),
                       ),
-                      Text(
-                        'Portal Autentikasi Taktis Petugas Siaga',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          color: Colors.grey[400],
-                        ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Siap Siaga Responder',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 19,
+                              color: Colors.white,
+                            ),
+                          ),
+                          Text(
+                            'Portal Taktis Petugas Lapangan (7 Pos Kota)',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              color: Colors.grey[400],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  IconButton(
+                    tooltip: 'Konfigurasi Server API',
+                    onPressed: _openServerConfigDialog,
+                    icon: const Icon(Icons.tune_rounded, color: Colors.white70),
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
 
-              // Form Container Card
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: const Color(0xFF111827),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white10),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Field 1: Kode Pos / Stasiun Tugas
-                    Row(
-                      children: [
-                        const Icon(Icons.apartment_rounded, color: Color(0xFFEF4444), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          '1. Kode Stasiun / Pos Pangkalan',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldHeader(Icons.apartment_rounded, '1. Pilih Pos / Stasiun Pangkalan'),
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1E293B),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: stationColor.withValues(alpha: 0.5), width: 1.5),
+                        border: Border.all(color: stationColor.withValues(alpha: 0.55), width: 1.4),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -252,7 +344,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                           items: _stationList.map((st) {
                             final col = st['color'] as Color;
                             return DropdownMenuItem<String>(
-                              value: st['code'],
+                              value: st['code'] as String,
                               child: Row(
                                 children: [
                                   Container(
@@ -262,18 +354,18 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
-                                      st['code'],
+                                      st['code'] as String,
                                       style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w800,
                                         color: col,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
+                                  const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      st['name'],
+                                      st['name'] as String,
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 12,
                                         color: Colors.white,
@@ -286,97 +378,37 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                               ),
                             );
                           }).toList(),
-                          onChanged: (val) {
-                            if (val != null) setState(() => _selectedStationCode = val);
-                          },
+                          onChanged: _onStationChanged,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Field 2: NRP / NIP Personel
-                    Row(
-                      children: [
-                        const Icon(Icons.badge_rounded, color: Color(0xFFEF4444), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          '2. Nomor Registrasi Pokok / NIP',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldHeader(Icons.badge_rounded, '2. NRP / NIP Personel Dinas'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _idController,
                       style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Masukkan NRP / NIP Dinas resmi...',
-                        hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12),
-                        filled: true,
-                        fillColor: const Color(0xFF1E293B),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      ),
+                      decoration: _inputDeco('Masukkan NRP / NIP resmi...'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Field 3: Nama Personel
-                    Row(
-                      children: [
-                        const Icon(Icons.person_rounded, color: Color(0xFFEF4444), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          '3. Nama Personel / Petugas',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldHeader(Icons.person_rounded, '3. Nama Lengkap Petugas'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _nameController,
                       style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Nama lengkap personel siaga...',
-                        hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12),
-                        filled: true,
-                        fillColor: const Color(0xFF1E293B),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                      ),
+                      decoration: _inputDeco('Nama lengkap personel piket...'),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Field 4: Kata Sandi / Password
-                    Row(
-                      children: [
-                        const Icon(Icons.lock_rounded, color: Color(0xFFEF4444), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          '4. Kata Sandi Keamanan Dinas',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldHeader(Icons.lock_rounded, '4. Kata Sandi Operasional'),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13),
-                      decoration: InputDecoration(
-                        hintText: 'Masukkan kata sandi akun...',
-                        hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12),
-                        filled: true,
-                        fillColor: const Color(0xFF1E293B),
+                      decoration: _inputDeco('Kata sandi dinas (demo: siaga112)').copyWith(
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword ? Icons.visibility_off : Icons.visibility,
@@ -385,33 +417,18 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                           ),
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                         ),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
 
-                    // Field 5: Peran Taktis dalam Regu
-                    Row(
-                      children: [
-                        const Icon(Icons.military_tech_rounded, color: Color(0xFFEF4444), size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          '5. Peran Taktis dalam Regu',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldHeader(Icons.military_tech_rounded, '5. Peran Taktis dalam Regu'),
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
                       decoration: BoxDecoration(
                         color: const Color(0xFF1E293B),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white10),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -425,7 +442,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                               child: Text(
                                 role,
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
+                                  fontSize: 12.5,
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -442,15 +459,14 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // Standby Status Card
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFF111827),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white10),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -470,15 +486,17 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _isOnline ? 'Status Dinas: Siaga Pangkalan (Online)' : 'Status Dinas: Non-Aktif',
+                              _isOnline ? 'Status Piket: Siaga Aktif (Online)' : 'Status Piket: Lepas Dinas',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                                fontSize: 12.5,
                                 color: Colors.white,
                               ),
                             ),
                             Text(
-                              _isOnline ? 'Menerima panggilan disposisi darurat' : 'Lepas piket',
+                              _isOnline
+                                  ? 'Menerima disposisi langsung dari Command Center'
+                                  : 'Tidak menerima bunyi alarm disposisi',
                               style: GoogleFonts.plusJakartaSans(fontSize: 11, color: Colors.grey[400]),
                             ),
                           ],
@@ -487,53 +505,76 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                     ),
                     Switch(
                       value: _isOnline,
-                      activeColor: const Color(0xFF10B981),
+                      activeThumbColor: const Color(0xFF10B981),
                       onChanged: (val) => setState(() => _isOnline = val),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
-              // Submit Button
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF4444),
+                    backgroundColor: stationColor,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 4,
                   ),
                   onPressed: _isSubmitting ? null : _handleLogin,
-                  child: _isSubmitting
+                  icon: _isSubmitting
                       ? const SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                         )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.login_rounded, color: Colors.white),
-                            const SizedBox(width: 10),
-                            Text(
-                              'MASUK & AKTIFKAN SIAGA OPERASI',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
-                                color: Colors.white,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
+                      : const Icon(Icons.login_rounded, color: Colors.white),
+                  label: Text(
+                    _isSubmitting ? 'MEMVERIFIKASI POS...' : 'AKTIFKAN RADAR TUGAS LAPANGAN',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _fieldHeader(IconData icon, String title) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFFEF4444), size: 17),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w800,
+            fontSize: 12.5,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    );
+  }
+
+  InputDecoration _inputDeco(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12),
+      filled: true,
+      fillColor: const Color(0xFF1E293B),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
       ),
     );
   }

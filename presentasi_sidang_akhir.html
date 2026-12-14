@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentasi Sidang Akhir Capstone — Siap Siaga</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #050812;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.11);
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --purple: #8b5cf6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(239,68,68,0.12) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(6,182,212,0.12) 0%, transparent 38%);
+    }
+    .deck { flex: 1; position: relative; overflow: hidden; }
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 2.2rem 4rem 4.2rem 4rem;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .slide.active { display: flex; animation: slideIn 0.35s cubic-bezier(0.16,1,0.3,1); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      background: rgba(6,182,212,0.13);
+      border: 1px solid rgba(6,182,212,0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      width: fit-content;
+      margin-bottom: 0.6rem;
+    }
+    h1 { font-size: 3.1rem; font-weight: 900; line-height: 1.1; margin-bottom: 0.7rem; }
+    h2 { font-size: 2rem; font-weight: 900; line-height: 1.18; margin-bottom: 0.35rem; }
+    .subtitle { font-size: 0.96rem; color: var(--muted); margin-bottom: 1.3rem; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.2rem;
+      backdrop-filter: blur(12px);
+    }
+    .card h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.45rem; display: flex; align-items: center; gap: 8px; }
+    .card p, .card li { font-size: 0.84rem; color: #cbd5e1; line-height: 1.5; }
+    .card ul { padding-left: 1.1rem; display: flex; flex-direction: column; gap: 5px; }
+    .big-stat { font-size: 2.1rem; font-weight: 900; margin-bottom: 0.25rem; font-family: 'JetBrains Mono', monospace; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: var(--card); border-radius: 12px; overflow: hidden; }
+    th { background: rgba(255,255,255,0.06); padding: 0.75rem 0.9rem; text-align: left; font-weight: 800; color: #e2e8f0; border-bottom: 1px solid var(--border); }
+    td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); color: #cbd5e1; }
+    .badge-ok { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid #10b981; padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 0.72rem; }
+
+    /* Controls Footer */
+    .deck-footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 48px;
+      background: rgba(5, 8, 18, 0.92);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2rem;
+      z-index: 100;
+      font-size: 0.78rem;
+    }
+    .nav-btns { display: flex; align-items: center; gap: 8px; }
+    .nav-btns button {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 5px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+    .nav-btns button:hover { background: var(--blue); }
+    .progress-bar { position: fixed; bottom: 48px; left: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--cyan), var(--green)); transition: width 0.3s; z-index: 101; }
+
+    /* Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      bottom: 58px; right: 24px;
+      width: 420px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 1px solid var(--cyan);
+      border-radius: 14px;
+      padding: 1rem;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.7);
+    }
+    .notes-drawer.open { display: block; }
+
+    #pres-leaflet-map .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(95%) saturate(75%);
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      body { height: auto; width: auto; overflow: visible; background: #050812 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .deck { overflow: visible; }
+      .slide, .slide.active { position: relative !important; display: flex !important; width: 13.333in; height: 7.5in; page-break-after: always; padding: 0.55in 0.75in; animation: none !important; opacity: 1 !important; transform: none !important; }
+      .deck-footer, .progress-bar, .notes-drawer { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide active" data-notes="Salam pembuka kepada Bapak Dr. Eng. Defry Hamdhana. Paparkan bahwa proyek Capstone Siap Siaga telah selesai 100% mencakup Web GIS Command Center, Aplikasi Mobile Warga, Aplikasi Mobile Petugas, dan Dashboard Super Admin.">
+      <div class="grid-2" style="align-items:center">
+        <div>
+          <div class="tag" style="color:#fca5a5;border-color:rgba(239,68,68,0.45);background:rgba(239,68,68,0.15)">
+            <i class="fas fa-shield-halved"></i> SIDANG AKHIR CAPSTONE PROJECT • 2026
+          </div>
+          <h1>SIAP SIAGA</h1>
+          <p style="font-size:1.15rem;font-weight:800;color:var(--cyan);margin-bottom:1rem;line-height:1.35">
+            Platform Pelaporan Insiden &amp; Tanggap Darurat Cepat Terpadu Berbasis Geolocation (GPS), Smart Clustering Haversine, dan Multi-Platform
+          </p>
+          <div class="card" style="padding:0.95rem 1.1rem;border-left:4px solid var(--blue)">
+            <div style="font-size:0.82rem;margin-bottom:4px"><span style="color:var(--muted)">Dosen Pengampu:</span> <strong>Dr. Eng. Defry Hamdhana, S.T., M.T.</strong></div>
+            <div style="font-size:0.82rem;margin-bottom:4px"><span style="color:var(--muted)">Program Studi:</span> <strong>Teknik Informatika — Universitas Malikussaleh</strong></div>
+            <div style="font-size:0.8rem;color:#6ee7b7;font-weight:700"><i class="fas fa-circle-check"></i> Status Proyek: 100% Tuntas (Web EOC v2.0 + 2 Flutter Apps + REST API)</div>
+          </div>
+        </div>
+        <div>
+          <img src="assets/img/ecosystem_showcase_siapsiaga.png" alt="Showcase Siap Siaga" style="width:100%;border-radius:16px;border:1px solid var(--border);box-shadow:0 20px 45px rgba(0,0,0,0.6)">
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: LATAR BELAKANG -->
+    <section class="slide" data-notes="Jelaskan 4 masalah kritis yang diselesaikan Siap Siaga: kehilangan waktu Golden Hour, bias patokan alamat lisan, banjir laporan ganda saksi, dan ketakutan pelapor kasus kriminal.">
+      <div class="tag"><i class="fas fa-triangle-exclamation"></i> BAB I • URGENSI &amp; LATAR BELAKANG MASALAH</div>
+      <h2>4 Hambatan Kritis Tanggap Darurat Konvensional</h2>
+      <p class="subtitle">Menjembatani celah penyelamatan nyawa pada periode kritis 60 menit pertama (The Golden Hour — WHO)</p>
+      <div class="grid-4">
+        <div class="card" style="border-top:3px solid var(--red)">
+          <div class="big-stat" style="color:var(--red)">&le; 10 Mnt</div>
+          <h3>Krisis Golden Hour</h3>
+          <p>Pelaporan konvensional memakan waktu 25–45 menit, melampaui target ideal SPM &le; 10 menit.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--amber)">
+          <div class="big-stat" style="color:var(--amber)">-78%</div>
+          <h3>Bias Lokasi Lisan</h3>
+          <p>Penguncian sensor GNSS otomatis (&plusmn;5m) memangkas keterlambatan pencarian alamat TKP hingga 78%.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--blue)">
+          <div class="big-stat" style="color:var(--blue)">&lt; 150m</div>
+          <h3>Duplikasi Saksi</h3>
+          <p>Puluhan panggilan dari satu lokasi yang sama digabungkan otomatis oleh rumus Haversine.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--green)">
+          <div class="big-stat" style="color:var(--green)">UU PDP</div>
+          <h3>Bystander Effect</h3>
+          <p>Enkripsi identitas <code>SHA-256</code> sesuai UU No. 27/2022 melindungi saksi dari ancaman pelaku.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: STUDI BANDING -->
+    <section class="slide" data-notes="Bandingkan Siap Siaga dengan telepon/WA dan SP4N-LAPOR! Pemerintah.">
+      <div class="tag"><i class="fas fa-scale-balanced"></i> NILAI KEBARUAN • BENCHMARKING SOLUSI</div>
+      <h2>Keunggulan Komparatif Platform Siap Siaga</h2>
+      <p class="subtitle">Dirancang khusus untuk komando respons taktis lapangan dalam hitungan detik</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter Penilaian</th>
+            <th>Telepon / Grup WhatsApp</th>
+            <th>SP4N-LAPOR! Pemerintah</th>
+            <th style="color:#34d399">Platform Siap Siaga</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Kecepatan Pelaporan</b></td><td>Lambat (ketik/jelaskan lisan)</td><td>Birokrasi harian–mingguan</td><td><b style="color:#34d399">&lt; 30 Detik (1-Tap SOS + Safety Abort 3d)</b></td></tr>
+          <tr><td><b>Akurasi Koordinat</b></td><td>Patokan lisan sering bias</td><td>Input alamat manual</td><td><b style="color:#34d399">Auto-Lock Hardware GPS (&plusmn;5 meter)</b></td></tr>
+          <tr><td><b>Anti-Duplikasi Saksi</b></td><td>Membanjiri operator piket</td><td>Tiket terpisah manual</td><td><b style="color:#34d399">Smart Clustering Haversine (&lt; 150m)</b></td></tr>
+          <tr><td><b>Perlindungan Saksi</b></td><td>Nomor HP terekspos</td><td>Wajib KTP / NIK lengkap</td><td><b style="color:#34d399">Tokenisasi SHA-256 (UU PDP No. 27/2022)</b></td></tr>
+          <tr><td><b>Koordinasi Lapangan</b></td><td>Instruksi lisan tak teraudit</td><td>Tidak ada aplikasi armada</td><td><b style="color:#34d399">Dual Mobile App + Audit SOP 5 Tahap</b></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 4: REALISASI ROADMAP 16 MINGGU -->
+    <section class="slide" data-notes="Tunjukkan bahwa seluruh 3 Milestone dari Minggu 1 hingga Minggu 16 telah tuntas 100%.">
+      <div class="tag"><i class="fas fa-flag-checkered"></i> MANAJEMEN PROYEK • AGILE-SCRUM 16 MINGGU</div>
+      <h2>Realisasi Tuntas 100% Roadmap &amp; Spesialisasi Tim</h2>
+      <p class="subtitle">Eksekusi disiplin dari tahap riset, perancangan SRS, hingga pengujian terintegrasi</p>
+      <div class="grid-3" style="margin-bottom:1rem">
+        <div class="card" style="border-left:4px solid var(--green)">
+          <h3><i class="fas fa-check-circle" style="color:var(--green)"></i> Milestone 1 (M1–M4)</h3>
+          <p>Riset Golden Hour WHO, studi kasus Lhokseumawe, prioritas MoSCoW. <b>(100% Selesai)</b></p>
+        </div>
+        <div class="card" style="border-left:4px solid var(--cyan)">
+          <h3><i class="fas fa-check-circle" style="color:var(--cyan)"></i> Milestone 2 (M5–M8)</h3>
+          <p>Spesifikasi SRS (FR/NFR), Arsitektur 3-Tier, Skema Data 3NF, Kepatuhan UU PDP. <b>(100% Selesai)</b></p>
+        </div>
+        <div class="card" style="border-left:4px solid var(--amber)">
+          <h3><i class="fas fa-check-circle" style="color:var(--amber)"></i> Milestone 3 (M9–M16)</h3>
+          <p>Rilis penuh Web EOC v2.0, 2 Aplikasi Flutter, Uji Black-Box 18 Kasus &amp; Laporan Akhir. <b>(100% Selesai)</b></p>
+        </div>
+      </div>
+      <div class="grid-4">
+        <div class="card"><h3><i class="fas fa-server" style="color:var(--blue)"></i> Leader &amp; Backend</h3><p>REST API PHP, Haversine Engine, Kalkulator ETA, &amp; Token SHA-256.</p></div>
+        <div class="card"><h3><i class="fas fa-map-location-dot" style="color:var(--cyan)"></i> Frontend Web GIS</h3><p>Workspace 3-Panel EOC, Peta Radar Leaflet, &amp; Analitik Chart.js.</p></div>
+        <div class="card"><h3><i class="fas fa-mobile-screen-button" style="color:var(--purple)"></i> Mobile Flutter</h3><p>App Warga (SOS &amp; Radar) + App Petugas (7 Pos Siaga Kota).</p></div>
+        <div class="card"><h3><i class="fas fa-vial-circle-check" style="color:var(--green)"></i> QA &amp; Documenter</h3><p>Flutter Test, Uji Latensi API, Black-Box Testing, &amp; Laporan Akhir.</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: KEPATUHAN UU PDP -->
+    <section class="slide" data-notes="Jelaskan perlindungan privasi UU PDP No. 27/2022 sekaligus 4 lapis penangkal hoaks.">
+      <div class="tag"><i class="fas fa-user-shield"></i> ASPEK HUKUM &amp; KEAMANAN • UU PDP NO. 27/2022</div>
+      <h2>Perlindungan Privasi Pelapor &amp; Penangkal Hoaks</h2>
+      <p class="subtitle">Menjamin keamanan saksi tindak kejahatan tanpa membuka celah penyalahgunaan laporan palsu</p>
+      <div class="grid-2">
+        <div class="card" style="border-top:3px solid var(--green)">
+          <h3><i class="fas fa-lock" style="color:var(--green)"></i> 4 Pilar Kepatuhan UU PDP No. 27 Tahun 2022</h3>
+          <ul>
+            <li><b>Minimasi Data Darurat:</b> Tidak meminta NIK/KTP saat situasi kritis darurat.</li>
+            <li><b>Tokenisasi SHA-256 Satu Arah:</b> Identitas pelapor disamarkan menjadi kode audit <code>PDP-SHA256-XXXX</code>.</li>
+            <li><b>Kontrol Akses Berjenjang (RBAC):</b> Tombol telepon pelapor otomatis dikunci pada aplikasi petugas jika mode anonim aktif.</li>
+            <li><b>Kebijakan Retensi 30 Hari:</b> Penjadwalan pembersihan arsip media pasca-audit selesai.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--amber)">
+          <h3><i class="fas fa-shield-virus" style="color:var(--amber)"></i> 4 Lapis Verifikasi Anti-Prank / Hoaks</h3>
+          <ul>
+            <li><b>Safety Abort Timer 3 Detik:</b> Membatalkan ketidaksengajaan sentuh sebelum sinyal dikirim.</li>
+            <li><b>Kunci Sensor GNSS Hardware:</b> Pelapor tidak dapat memalsukan koordinat dari lokasi jauh.</li>
+            <li><b>Bukti Kamera Langsung di TKP:</b> Memvalidasi kondisi visual kejadian secara autentik.</li>
+            <li><b>Validasi Silang Kerumunan (+1 Saksi):</b> Konfirmasi saksi sekitar memperkuat skor keabsahan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ARSITEKTUR 3-TIER -->
+    <section class="slide" data-notes="Tunjukkan diagram arsitektur 3-Tier yang mengisolasi Presentation, Logic, dan Data Tier.">
+      <div class="tag"><i class="fas fa-sitemap"></i> PERANCANGAN TEKNIS • THREE-TIER ARCHITECTURE</div>
+      <h2>Arsitektur Perangkat Lunak 3-Tier Terpadu</h2>
+      <p class="subtitle">Sinkronisasi real-time antar 4 antarmuka klien melalui RESTful API JSON &amp; Multipart</p>
+      <div style="text-align:center">
+        <img src="assets/img/architecture_3tier_siapsiaga.png" alt="Arsitektur 3-Tier" style="max-height:430px;width:auto;border-radius:14px;border:1px solid var(--border)">
+      </div>
+    </section>
+
+    <!-- SLIDE 7: ALGORITMA HAVERSINE & GOLDEN HOUR -->
+    <section class="slide" data-notes="Paparkan rumus matematis Haversine <150m dan pemetaan 7 pos stasiun Kota Lhokseumawe.">
+      <div class="tag"><i class="fas fa-compass-drafting"></i> ALGORITMA SPASIAL • HAVERSINE &amp; SLA ROUTING</div>
+      <h2>Smart Incident Clustering (&lt; 150m) &amp; Golden Hour Engine</h2>
+      <p class="subtitle">Kecerdasan geospasial pada backend untuk efisiensi pengerahan unit penolong</p>
+      <div class="grid-2">
+        <div class="card" style="border-left:4px solid var(--amber)">
+          <h3><i class="fas fa-layer-group" style="color:var(--amber)"></i> Mesin Haversine Anti-Duplikasi</h3>
+          <div style="background:rgba(0,0,0,0.45);padding:10px 14px;border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:#fcd34d;margin:8px 0">
+            a = sin&sup2;(&Delta;&phi;/2) + cos(&phi;1)&middot;cos(&phi;2)&middot;sin&sup2;(&Delta;&lambda;/2)<br>
+            d = 2R &middot; atan2(&radic;a, &radic;(1&minus;a)) &le; 150 meter
+          </div>
+          <ul>
+            <li>Memeriksa seluruh insiden aktif berstatus belum selesai dengan kategori serupa.</li>
+            <li>Bila <b>d &le; 150m</b>, laporan digabung otomatis sebagai saksi pendukung (<code>witnessCount + 1</code>).</li>
+            <li>Mencegah beberapa ambulans/mobil pemadam dikirim ke satu kejadian yang sama.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-left:4px solid var(--cyan)">
+          <h3><i class="fas fa-stopwatch" style="color:var(--cyan)"></i> Pemetaan 7 Pos Quad-Agency Lhokseumawe</h3>
+          <ul>
+            <li><b>Pemadam Kebakaran:</b> <code>POS-DK-01</code> (Banda Sakti) &amp; <code>POS-DK-02</code> (Muara Satu).</li>
+            <li><b>Medis Gawat Darurat:</b> <code>POS-EMS-01</code> (PMI Kota) &amp; <code>POS-EMS-02</code> (IGD RSUD Cut Meutia).</li>
+            <li><b>Kepolisian Presisi:</b> <code>POLSEK-01</code> (Banda Sakti) &amp; <code>POLSEK-02</code> (Muara Satu).</li>
+            <li><b>Bencana &amp; SAR:</b> <code>POSKO-BPBD</code> (TRC BPBD Kota).</li>
+            <li>Menghitung jarak &amp; target waktu tiba <b>ETA &le; 10 Menit</b> secara instan.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: APLIKASI MOBILE WARGA -->
+    <section class="slide" data-notes="Jelaskan fitur lengkap aplikasi mobile warga (siagalapor_app) dengan 3 tab navigasi.">
+      <div class="tag"><i class="fas fa-mobile-retro"></i> IMPLEMENTASI 1 • FLUTTER CITIZEN APP</div>
+      <h2>Aplikasi Mobile Pengguna (<code>siagalapor_app</code>)</h2>
+      <p class="subtitle">Material 3 Dark UI ergonomis dengan Auto-Discovery Endpoint &amp; 3 Tab Terintegrasi</p>
+      <div class="grid-3">
+        <div class="card" style="border-top:3px solid var(--red)">
+          <h3><i class="fas fa-bell" style="color:var(--red)"></i> Tab 1: SOS &amp; Lapor</h3>
+          <ul>
+            <li>Tombol SOS berdenyut + <b>Safety Abort 3 Detik</b> bergetar haptik.</li>
+            <li>Alur SOS 6 kategori + chip catatan cepat &amp; kamera TKP.</li>
+            <li>6 pintasan Formulir Laporan Terarah non-SOS.</li>
+            <li>Buku saku interaktif <b>Panduan P3K Golden Hour</b>.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--cyan)">
+          <h3><i class="fas fa-satellite-dish" style="color:var(--cyan)"></i> Tab 2: Radar Warga</h3>
+          <ul>
+            <li>Kanvas Radar Kewaspadaan animasi di sekitar titik GPS pengguna.</li>
+            <li>Daftar peringatan insiden aktif terdekat beserta jarak (km).</li>
+            <li>Tombol kolaboratif <b>"+1 Saya Melihat"</b> untuk validasi saksi.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--green)">
+          <h3><i class="fas fa-list-check" style="color:var(--green)"></i> Tab 3: Status Live</h3>
+          <ul>
+            <li>Penyegaran status otomatis setiap 5 detik.</li>
+            <li>Timeline transparan <b>5 Tahap SOP</b> beserta nama armada.</li>
+            <li>Menampilkan foto bukti selesai &amp; Berita Acara petugas.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: APLIKASI MOBILE PETUGAS -->
+    <section class="slide" data-notes="Jelaskan fitur lengkap aplikasi mobile petugas lapangan (siagalapor_officer).">
+      <div class="tag"><i class="fas fa-helmet-safety"></i> IMPLEMENTASI 2 • FLUTTER RESPONDER APP</div>
+      <h2>Aplikasi Mobile Petugas (<code>siagalapor_officer</code>)</h2>
+      <p class="subtitle">Mendukung komando taktis personel lapangan dari login pangkalan hingga penutupan TKP</p>
+      <div class="grid-4">
+        <div class="card" style="border-top:3px solid var(--red)">
+          <h3>1. Portal 7 Pos</h3>
+          <p>Autentikasi Kode Pos resmi, NIP/NRP, sandi dinas, profil regu otomatis, &amp; sakelar status piket.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--amber)">
+          <h3>2. Dashboard KPI</h3>
+          <p>4 kartu ringkasan tugas &amp; sorotan prioritas emas khusus disposisi langsung ke pos tersebut.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--blue)">
+          <h3>3. Operasi &amp; Rute</h3>
+          <p>Instruksi khusus Dispatcher, HUD ETA &le; 10m, rute Google Maps 1-klik, &amp; chip laporan situasi cepat.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--green)">
+          <h3>4. Berita Acara</h3>
+          <p>Unggah foto pasca-penanganan, template cepat lintas instansi, &amp; validasi wajib 2 checklist SOP.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: LIVE INTERACTIVE WEB GIS DEMO SLIDE -->
+    <section class="slide" id="slide-map-demo" data-notes="Slide interaktif peta Leaflet nyata Kota Lhokseumawe! Tunjukkan marker pos stasiun, titik SOS, dan garis rute.">
+      <div class="tag"><i class="fas fa-earth-asia"></i> IMPLEMENTASI 3 • WEB GIS COMMAND CENTER (EOC v2.0)</div>
+      <h2>Workspace Komando 3-Panel &amp; Live Radar Leaflet</h2>
+      <p class="subtitle">Peta interaktif langsung di dalam slide: menampilkan Pos Siaga, Klaster Insiden, &amp; Jalur Cepat Lhokseumawe</p>
+      <div class="grid-2" style="grid-template-columns: 1.35fr 0.65fr; height: 390px;">
+        <div id="pres-leaflet-map" style="width:100%;height:100%;border-radius:16px;border:1px solid var(--cyan);overflow:hidden;background:#070c18 url('assets/img/map_dispatcher_dark.png') center/cover no-repeat;position:relative"></div>
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between">
+          <div>
+            <h3><i class="fas fa-desktop" style="color:var(--cyan)"></i> Fitur Unggulan EOC v2.0</h3>
+            <ul>
+              <li><b>Tata Letak 3 Kolom:</b> Antrean Filter Kiri, Radar Tengah, &amp; Panel Komando Kanan.</li>
+              <li><b>3 Mode Basemap:</b> Radar Gelap, Peta Jalan OSM, &amp; Satelit Esri.</li>
+              <li><b>Input Panggilan 112:</b> Mencatat laporan telepon suara langsung ke peta.</li>
+              <li><b>Simulasi SOS &amp; Sirine:</b> Peringatan audio otomatis untuk tiket kritis.</li>
+              <li><b>Lightbox Before-After:</b> Verifikasi visual awal warga vs bukti selesai petugas.</li>
+            </ul>
+          </div>
+          <a href="index.html" target="_blank" style="display:block;text-align:center;background:linear-gradient(135deg,#f59e0b,#d97706);color:#090d16;text-decoration:none;padding:10px;border-radius:10px;font-weight:900;font-size:0.82rem">
+            <i class="fas fa-up-right-from-square"></i> Buka Web Command Center Penuh
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: SUPER ADMIN ANALYTICS -->
+    <section class="slide" data-notes="Paparkan Dashboard Eksekutif Super Admin dengan 6 KPI dinamis, Chart.js, Heatmap, dan ekspor CSV/PDF.">
+      <div class="tag"><i class="fas fa-chart-pie"></i> IMPLEMENTASI 4 • EXECUTIVE ANALYTICS DASHBOARD</div>
+      <h2>Dashboard Super Admin &amp; Intelijen Kebijakan Kota</h2>
+      <p class="subtitle">Evaluasi akuntabilitas lintas instansi berdasarkan data riil waktu tanggap lapangan</p>
+      <div class="grid-3">
+        <div class="card" style="border-top:3px solid var(--cyan)">
+          <h3><i class="fas fa-gauge-high" style="color:var(--cyan)"></i> 6 KPI Real-Time</h3>
+          <ul>
+            <li>Total Tiket &amp; Operasi Aktif.</li>
+            <li>Rata-Rata Respon Dinamis vs Target 10m.</li>
+            <li>Persentase Kepatuhan Golden Hour.</li>
+            <li>Jumlah Duplikasi Laporan yang Dicegah (&lt;150m).</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--purple)">
+          <h3><i class="fas fa-chart-column" style="color:var(--purple)"></i> Grafik &amp; Heatmap</h3>
+          <ul>
+            <li><b>Doughnut Chart:</b> Proporsi 6 kategori insiden.</li>
+            <li><b>Bar Chart Quad-Agency:</b> Beban tugas Medis, Damkar, Polri, &amp; BPBD.</li>
+            <li><b>Peta Heatmap:</b> Zonasi kerawanan kecelakaan &amp; kriminalitas.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-top:3px solid var(--green)">
+          <h3><i class="fas fa-file-csv" style="color:var(--green)"></i> Audit &amp; Ekspor</h3>
+          <ul>
+            <li>Pencarian &amp; filter multi-kriteria log insiden.</li>
+            <li>Audit token privasi <code>PDP-SHA256</code>.</li>
+            <li>Unduh 1-klik <b>.CSV (Microsoft Excel)</b> &amp; Cetak Laporan Resmi PDF.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: PENGUJIAN BLACK-BOX -->
+    <section class="slide" data-notes="Tunjukkan hasil pengujian Black-Box 18 skenario dan pengujian kode statis yang lulus 100%.">
+      <div class="tag"><i class="fas fa-clipboard-check"></i> BAB IV • VERIFIKASI &amp; PENGUJIAN SISTEM</div>
+      <h2>Hasil Pengujian Fungsional &amp; Otomatisasi</h2>
+      <p class="subtitle">Seluruh modul diuji secara menyeluruh dari hulu (aplikasi warga) ke hilir (arsip komando)</p>
+      <table>
+        <thead>
+          <tr><th>Modul Sistem</th><th>Cakupan Skenario Uji</th><th>Jumlah Uji</th><th>Status Akhir</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Flutter Citizen App</b></td><td>Safety Abort 3d, SOS 6 Kategori, Kamera, Radar +1 Saksi, Live Timeline</td><td>6 Skenario</td><td><span class="badge-ok">100% LULUS</span></td></tr>
+          <tr><td><b>PHP REST API &amp; Privasi</b></td><td>Haversine &le;150m vs &gt;150m, Token SHA-256 UU PDP, Atomic File Lock</td><td>4 Skenario</td><td><span class="badge-ok">100% LULUS</span></td></tr>
+          <tr><td><b>Web EOC &amp; Super Admin</b></td><td>Radar 3-Layer, Input 112, Disposisi Pos, Grafik Chart.js, Ekspor CSV</td><td>4 Skenario</td><td><span class="badge-ok">100% LULUS</span></td></tr>
+          <tr><td><b>Flutter Responder App</b></td><td>Login 7 Pos, Rute Google Maps, En Route &rarr; On Scene, Berita Acara SOP</td><td>4 Skenario</td><td><span class="badge-ok">100% LULUS</span></td></tr>
+          <tr><td><b>Code Quality &amp; Test Suite</b></td><td><code>flutter analyze</code> (0 issues), <code>flutter test</code>, <code>php -l</code>, &amp; <code>node --check</code></td><td>Semua File</td><td><span class="badge-ok">0 WARNING / ERROR</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 13: METRIK NFR -->
+    <section class="slide" data-notes="Soroti 4 angka kunci performa sistem sesuai standar ISO/IEC 25010.">
+      <div class="tag"><i class="fas fa-bolt"></i> EVALUASI NON-FUNGSIONAL • STANDAR ISO/IEC 25010</div>
+      <h2>Capaian Kinerja Teknis Sistem</h2>
+      <p class="subtitle">Melampaui seluruh ambang batas spesifikasi kebutuhan non-fungsional (NFR)</p>
+      <div class="grid-4">
+        <div class="card" style="border-top:3px solid var(--green)">
+          <div class="big-stat" style="color:var(--green)">48,6 ms</div>
+          <h3>Latensi REST API</h3>
+          <p>10&times; lebih cepat dibandingkan batas maksimal NFR-01 (&le; 500 milidetik).</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--amber)">
+          <div class="big-stat" style="color:var(--amber)">-66,7%</div>
+          <h3>Reduksi Tiket Ganda</h3>
+          <p>Efisiensi penggabungan laporan saksi beruntun di radius &lt; 150 meter.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--red)">
+          <div class="big-stat" style="color:var(--red)">~18 Dtk</div>
+          <h3>Kecepatan Lapor</h3>
+          <p>Rata-rata waktu kirim sinyal SOS dari buka aplikasi hingga tampil di radar.</p>
+        </div>
+        <div class="card" style="border-top:3px solid var(--cyan)">
+          <div class="big-stat" style="color:var(--cyan)">100%</div>
+          <h3>Zero-Edit Connect</h3>
+          <p>Auto-discovery otomatis ke server lokal maupun IP Wi-Fi perangkat fisik.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: KESIMPULAN & SARAN -->
+    <section class="slide" data-notes="Sampaikan kesimpulan akhir dan 3 rekomendasi pengembangan masa depan.">
+      <div class="tag"><i class="fas fa-award"></i> BAB V • KESIMPULAN &amp; PENGEMBANGAN LANJUTAN</div>
+      <h2>Kesimpulan Proyek &amp; Peta Jalan Masa Depan</h2>
+      <p class="subtitle">Solusi nyata untuk mempercepat tanggap darurat dan melindungi keselamatan publik</p>
+      <div class="grid-2">
+        <div class="card" style="border-left:4px solid var(--green)">
+          <h3><i class="fas fa-check-double" style="color:var(--green)"></i> Kesimpulan Utama</h3>
+          <ul>
+            <li>Ekosistem <b>Siap Siaga</b> telah terbangun lengkap dan sinkron antara aplikasi warga, Web GIS Command Center, aplikasi petugas 7 pos, dan portal eksekutif.</li>
+            <li>Mekanisme <i>Safety Abort 3 Detik</i> dan tokenisasi <code>SHA-256</code> menjaga keseimbangan antara kecepatan darurat dan perlindungan <b>UU PDP No. 27/2022</b>.</li>
+            <li>Algoritma <i>Haversine Smart Clustering</i> (&lt;150m) efektif menyaring duplikasi laporan guna mendukung pencapaian target <b>Golden Hour (&le;10 menit)</b>.</li>
+          </ul>
+        </div>
+        <div class="card" style="border-left:4px solid var(--cyan)">
+          <h3><i class="fas fa-rocket" style="color:var(--cyan)"></i> Saran Pengembangan Lanjutan</h3>
+          <ul>
+            <li><b>Push Notification FCM &amp; WebSocket:</b> Membangunkan alarm ponsel petugas secara instan walau layar sedang terkunci.</li>
+            <li><b>Fallback SMS Gateway Terenkripsi:</b> Pengiriman koordinat darurat otomatis pada titik <i>blank-spot</i> tanpa internet.</li>
+            <li><b>Deteksi Visual Berbasis AI:</b> Klasifikasi skala keparahan api atau kecelakaan secara otomatis dari foto TKP.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: PENUTUP -->
+    <section class="slide" data-notes="Ucapkan terima kasih dan persilakan sesi Live Demo aplikasi maupun tanya jawab.">
+      <div style="text-align:center;max-width:780px;margin:0 auto">
+        <div class="tag" style="margin:0 auto 1rem auto;color:#6ee7b7;border-color:#10b981;background:rgba(16,185,129,0.14)">
+          <i class="fas fa-hands-praying"></i> SIDANG AKHIR PROYEK PERANGKAT LUNAK
+        </div>
+        <h1 style="font-size:3.6rem;margin-bottom:0.6rem">TERIMA KASIH</h1>
+        <p style="font-size:1.35rem;font-weight:800;color:var(--cyan);margin-bottom:1.4rem">
+          “Cepat Melapor, Tepat Menolong, Privasi Terlindungi”
+        </p>
+        <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.8rem">
+          Siap Melanjutkan ke Sesi Demonstrasi Sistem Secara Langsung (Live Demo) &amp; Tanya Jawab<br>
+          <strong>Program Studi Teknik Informatika — Universitas Malikussaleh (2026)</strong>
+        </p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Progress & Controls -->
+  <div class="progress-bar" id="progress-bar" style="width:6.6%"></div>
+  <div class="notes-drawer" id="notes-drawer">
+    <div style="font-size:0.74rem;font-weight:800;color:var(--cyan);margin-bottom:6px"><i class="fas fa-microphone"></i> CATATAN PEMBICARA</div>
+    <div id="notes-content" style="font-size:0.8rem;color:#e2e8f0;line-height:1.45"></div>
+  </div>
+
+  <footer class="deck-footer">
+    <div style="color:var(--muted);font-weight:700">Siap Siaga • Sidang Akhir Capstone Universitas Malikussaleh</div>
+    <div class="nav-btns">
+      <button onclick="prevSlide()"><i class="fas fa-arrow-left"></i> Prev</button>
+      <span id="slide-counter" style="font-family:'JetBrains Mono',monospace;padding:0 8px">01 / 15</span>
+      <button onclick="nextSlide()">Next <i class="fas fa-arrow-right"></i></button>
+      <button onclick="toggleNotes()" title="Catatan Pembicara (N)"><i class="fas fa-comment-dots"></i> Notes (N)</button>
+      <button onclick="toggleFS()" title="Layar Penuh (F)"><i class="fas fa-expand"></i></button>
+      <button onclick="window.print()" title="Cetak PDF (P)"><i class="fas fa-file-pdf"></i> PDF</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    let demoMap = null;
+
+    function initDemoSlideMap() {
+      const el = document.getElementById('pres-leaflet-map');
+      if (!el) return;
+      if (!demoMap) {
+        demoMap = L.map('pres-leaflet-map').setView([5.1802, 97.1430], 14);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap Contributors',
+          maxZoom: 19
+        }).addTo(demoMap);
+
+        const pts = [
+          { lat: 5.1820, lng: 97.1405, col: '#10b981', lbl: 'POS-EMS-01 (Ambulans PMI)' },
+          { lat: 5.1785, lng: 97.1440, col: '#ef4444', lbl: 'POS-DK-01 (Damkar Kota)' },
+          { lat: 5.1810, lng: 97.1470, col: '#3b82f6', lbl: 'POLSEK-01 (Banda Sakti)' }
+        ];
+        pts.forEach(p => {
+          L.circleMarker([p.lat, p.lng], { radius: 8, color: '#fff', weight: 2, fillColor: p.col, fillOpacity: 1 })
+            .addTo(demoMap)
+            .bindPopup(`<b>${p.lbl}</b>`);
+        });
+
+        L.circle([5.1802, 97.1420], { radius: 150, color: '#f59e0b', dashArray: '5,5', fillOpacity: 0.12 })
+          .addTo(demoMap);
+        L.circleMarker([5.1802, 97.1420], { radius: 10, color: '#fff', weight: 2.5, fillColor: '#ef4444', fillOpacity: 1 })
+          .addTo(demoMap)
+          .bindPopup('<b>🚨 #SOS-2026-904</b><br>Klaster 3 Saksi (&lt;150m)')
+          .openPopup();
+        L.polyline([[5.1820, 97.1405], [5.1802, 97.1420]], { color: '#34d399', weight: 3.5, dashArray: '7,6' })
+          .addTo(demoMap);
+      } else {
+        setTimeout(() => demoMap.invalidateSize(), 120);
+      }
+    }
+
+    function showSlide(n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      document.getElementById('slide-counter').textContent =
+        `${String(idx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+      document.getElementById('progress-bar').style.width = `${((idx + 1) / slides.length) * 100}%`;
+      document.getElementById('notes-content').textContent = slides[idx].dataset.notes || '';
+      if (slides[idx].id === 'slide-map-demo') {
+        setTimeout(initDemoSlideMap, 100);
+      }
+    }
+
+    function nextSlide() { showSlide(idx + 1); }
+    function prevSlide() { showSlide(idx - 1); }
+    function toggleNotes() { document.getElementById('notes-drawer').classList.toggle('open'); }
+    function toggleFS() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key.toLowerCase() === 'n') toggleNotes();
+      else if (e.key.toLowerCase() === 'f') toggleFS();
+      else if (e.key.toLowerCase() === 'p') window.print();
+    });
+
+    showSlide(0);
+    setTimeout(initDemoSlideMap, 150);
+  </script>
+</body>
+</html>
