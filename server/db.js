@@ -1,11 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { Pool } from '@neondatabase/serverless';
-import seedIncidents from '../api/data/incidents.json' with { type: 'json' };
+
+const seedIncidents = JSON.parse(
+  readFileSync(new URL('../api/data/incidents.json', import.meta.url), 'utf8'),
+);
 
 const INCIDENT_LOCK_ID = 7312026;
 let schemaPromise;
 
 function getPool() {
-  if (!process.env.DATABASE_URL) {
+  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!connectionString) {
     const error = new Error('DATABASE_URL is not configured.');
     error.statusCode = 503;
     throw error;
@@ -13,7 +18,7 @@ function getPool() {
 
   if (!globalThis.siagaDatabasePool) {
     globalThis.siagaDatabasePool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       max: 1,
     });
   }
@@ -30,6 +35,15 @@ async function ensureSchema() {
           payload JSONB NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS incident_media (
+          id TEXT PRIMARY KEY,
+          mime_type TEXT NOT NULL,
+          data BYTEA NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
 
@@ -119,4 +133,31 @@ export async function replaceIncidents(incidents) {
     await client.query('DELETE FROM incidents');
     await saveIncidentBatch(client, incidents);
   });
+}
+
+export async function saveMediaRecord(id, mimeType, buffer) {
+  await ensureSchema();
+  await getPool().query(
+    `INSERT INTO incident_media (id, mime_type, data)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (id) DO UPDATE SET
+       mime_type = EXCLUDED.mime_type,
+       data = EXCLUDED.data`,
+    [id, mimeType, buffer],
+  );
+}
+
+export async function getMediaRecord(id) {
+  await ensureSchema();
+  const result = await getPool().query(
+    'SELECT id, mime_type, data FROM incident_media WHERE id = $1',
+    [id],
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  return {
+    id: row.id,
+    mimeType: row.mime_type,
+    data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data),
+  };
 }

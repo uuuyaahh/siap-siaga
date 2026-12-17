@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/officer_login_screen.dart';
+import 'services/officer_api_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await OfficerApiService.loadSavedBaseUrl();
   runApp(const SiagaLaporOfficerApp());
 }
 

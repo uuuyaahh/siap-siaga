@@ -26,10 +26,47 @@ export function sendError(res, error) {
   });
 }
 
+function parseRawBody(rawBody, contentType) {
+  if (!rawBody) return {};
+  if (contentType.includes('application/x-www-form-urlencoded')) {
+    return Object.fromEntries(new URLSearchParams(rawBody));
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(rawBody);
+  } catch {
+    const error = new Error('Format JSON tidak valid.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    const error = new Error('Format JSON tidak valid.');
+    error.statusCode = 400;
+    throw error;
+  }
+  return parsed;
+}
+
 export async function readRequest(req) {
   const contentType = req.headers['content-type'] ?? '';
   if (contentType.includes('multipart/form-data')) {
     return readMultipart(req);
+  }
+
+  if (req.readableEnded && req.body !== undefined) {
+    const body = req.body;
+    if (typeof body === 'string') {
+      return { fields: parseRawBody(body, contentType), file: undefined };
+    }
+    if (Buffer.isBuffer(body)) {
+      return { fields: parseRawBody(body.toString('utf8'), contentType), file: undefined };
+    }
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      return { fields: body, file: undefined };
+    }
+    const error = new Error('Format JSON tidak valid.');
+    error.statusCode = 400;
+    throw error;
   }
 
   const chunks = [];
@@ -45,17 +82,7 @@ export async function readRequest(req) {
   }
 
   const rawBody = Buffer.concat(chunks).toString('utf8');
-  if (!rawBody) return {};
-  if (contentType.includes('application/x-www-form-urlencoded')) {
-    return Object.fromEntries(new URLSearchParams(rawBody));
-  }
-  try {
-    return JSON.parse(rawBody);
-  } catch {
-    const error = new Error('Format JSON tidak valid.');
-    error.statusCode = 400;
-    throw error;
-  }
+  return { fields: parseRawBody(rawBody, contentType), file: undefined };
 }
 
 function readMultipart(req) {

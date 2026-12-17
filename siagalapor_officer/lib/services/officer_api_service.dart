@@ -4,17 +4,61 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'package:image_picker/image_picker.dart';
 import '../models/officer_task_model.dart';
+import 'endpoint_storage.dart';
 
 class OfficerApiService {
+  static const String _storageFile = 'siaga_officer_api_base_url.txt';
   static const String _configuredBaseUrl =
       String.fromEnvironment('SIAGA_API_BASE_URL');
   static String? _customBaseUrl;
   static String? _resolvedBaseUrl;
+  static bool _prefsLoaded = false;
+
+  static String normalizeBaseUrl(String raw) {
+    var trimmed = raw.trim().replaceAll(RegExp(r'/+$'), '');
+    if (trimmed.isEmpty) return '';
+
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) {
+      final isLocalHost = RegExp(
+        r'^(localhost|127\.|10\.|192\.168\.|172\.)',
+        caseSensitive: false,
+      ).hasMatch(trimmed);
+      trimmed = '${isLocalHost ? 'http' : 'https'}://$trimmed';
+    }
+
+    trimmed = trimmed.replaceFirst(
+      RegExp(r'/officer_actions(\.php)?$', caseSensitive: false),
+      '',
+    );
+    final uri = Uri.tryParse(trimmed);
+    final path = uri?.path ?? '';
+    if (!path.endsWith('/api')) {
+      trimmed = '$trimmed/api';
+    }
+    return trimmed;
+  }
+
+  static Future<void> loadSavedBaseUrl() async {
+    _prefsLoaded = true;
+    final saved = await readStoredEndpoint(_storageFile);
+    if (saved != null && saved.trim().isNotEmpty) {
+      final normalized = normalizeBaseUrl(saved);
+      if (normalized.isNotEmpty) {
+        _customBaseUrl = normalized;
+      }
+    }
+  }
+
+  static Future<void> _persistCustomBaseUrl(String? value) async {
+    await writeStoredEndpoint(_storageFile, value);
+  }
 
   static void setCustomBaseUrl(String? url) {
-    final trimmed = (url ?? '').trim().replaceAll(RegExp(r'/$'), '');
-    _customBaseUrl = trimmed.isEmpty ? null : trimmed;
+    final normalized = normalizeBaseUrl(url ?? '');
+    _customBaseUrl = normalized.isEmpty ? null : normalized;
     _resolvedBaseUrl = null;
+    _prefsLoaded = true;
+    _persistCustomBaseUrl(_customBaseUrl);
   }
 
   static String get currentBaseUrlLabel {
@@ -39,6 +83,7 @@ class OfficerApiService {
   }
 
   static Future<String> _resolveBaseUrl() async {
+    if (!_prefsLoaded) await loadSavedBaseUrl();
     if (_customBaseUrl != null) return _customBaseUrl!;
     if (_resolvedBaseUrl != null) return _resolvedBaseUrl!;
 

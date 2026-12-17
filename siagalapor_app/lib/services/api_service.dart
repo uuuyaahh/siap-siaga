@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import '../models/incident_model.dart';
+import 'endpoint_storage.dart';
 
 class SubmitReportResult {
   final Incident? incident;
@@ -17,15 +18,58 @@ class SubmitReportResult {
 }
 
 class ApiService {
+  static const String _storageFile = 'siaga_custom_api_endpoint.txt';
   static const String _configuredEndpoint =
       String.fromEnvironment('SIAGA_API_ENDPOINT');
   static String? _customEndpoint;
   static String? _resolvedEndpoint;
+  static bool _prefsLoaded = false;
+
+  static String normalizeEndpoint(String raw) {
+    var trimmed = raw.trim().replaceAll(RegExp(r'/+$'), '');
+    if (trimmed.isEmpty) return '';
+
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(trimmed)) {
+      final isLocalHost = RegExp(
+        r'^(localhost|127\.|10\.|192\.168\.|172\.)',
+        caseSensitive: false,
+      ).hasMatch(trimmed);
+      trimmed = '${isLocalHost ? 'http' : 'https'}://$trimmed';
+    }
+
+    final uri = Uri.tryParse(trimmed);
+    final path = uri?.path ?? '';
+    if (!path.endsWith('/incidents.php') && !path.endsWith('/incidents')) {
+      if (path.endsWith('/api')) {
+        trimmed = '$trimmed/incidents.php';
+      } else {
+        trimmed = '$trimmed/api/incidents.php';
+      }
+    }
+    return trimmed;
+  }
+
+  static Future<void> loadSavedEndpoint() async {
+    _prefsLoaded = true;
+    final saved = await readStoredEndpoint(_storageFile);
+    if (saved != null && saved.trim().isNotEmpty) {
+      final normalized = normalizeEndpoint(saved);
+      if (normalized.isNotEmpty) {
+        _customEndpoint = normalized;
+      }
+    }
+  }
+
+  static Future<void> _persistCustomEndpoint(String? value) async {
+    await writeStoredEndpoint(_storageFile, value);
+  }
 
   static void setCustomEndpoint(String? url) {
-    final trimmed = url?.trim() ?? '';
-    _customEndpoint = trimmed.isEmpty ? null : trimmed;
+    final normalized = normalizeEndpoint(url ?? '');
+    _customEndpoint = normalized.isEmpty ? null : normalized;
     _resolvedEndpoint = null;
+    _prefsLoaded = true;
+    _persistCustomEndpoint(_customEndpoint);
   }
 
   static String get currentEndpointLabel {
@@ -57,6 +101,7 @@ class ApiService {
   }
 
   static Future<String> _resolveWorkingEndpoint() async {
+    if (!_prefsLoaded) await loadSavedEndpoint();
     if (_customEndpoint != null) return _customEndpoint!;
     if (_resolvedEndpoint != null) return _resolvedEndpoint!;
 

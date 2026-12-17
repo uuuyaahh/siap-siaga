@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Web memakai API dari domain yang sama. Untuk HP, isi alamat server lokal atau domain hosting (mis. Vercel):',
+              'Web memakai API dari domain yang sama. Untuk HP, cukup tempel domain Vercel Anda (disimpan permanen, path /api/incidents.php diisi otomatis):',
               style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
             ),
             const SizedBox(height: 10),
@@ -144,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               controller: ctrl,
               style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12.5),
               decoration: InputDecoration(
-                hintText: 'http://192.168.1.10:8000/api/incidents.php',
+                hintText: 'https://project-anda.vercel.app',
                 filled: true,
                 fillColor: const Color(0xFF1E293B),
                 border: OutlineInputBorder(

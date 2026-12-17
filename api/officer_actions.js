@@ -191,7 +191,7 @@ async function handlePost(req, res) {
   }
 
   const uploadedUrl =
-    action === 'resolve_incident' ? await uploadMedia(file, 'resolutions', true) : '';
+    action === 'resolve_incident' ? await uploadMedia(file, 'resolutions', true, req) : '';
   const result = await withIncidentTransaction(async (client) => {
     const found = await client.query('SELECT payload FROM incidents WHERE id = $1 FOR UPDATE', [id]);
     const incident = found.rows[0]?.payload;

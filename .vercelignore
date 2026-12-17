@@ -1,0 +1,11 @@
+api/*.php
+api/uploads/
+siagalapor_app/
+siagalapor_officer/
+test/
+*.pdf
+*.docx
+*.pptx
+*.py
+*.md
+generate_icons.js

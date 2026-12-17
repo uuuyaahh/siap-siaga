@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { put } from '@vercel/blob';
+import { saveMediaRecord } from './db.js';
 
 const allowedTypes = new Map([
   ['image/jpeg', 'jpg'],
@@ -39,7 +40,7 @@ function inferMimeType(file) {
   return '';
 }
 
-export async function uploadMedia(file, prefix, imagesOnly = false) {
+export async function uploadMedia(file, prefix, imagesOnly = false, req = null) {
   if (!file || file.buffer.length === 0) return '';
   const mimeType = inferMimeType(file);
   const extension = allowedTypes.get(mimeType);
@@ -50,10 +51,20 @@ export async function uploadMedia(file, prefix, imagesOnly = false) {
   }
 
   file.detectedMimeType = mimeType;
-  const blob = await put(`${prefix}/${randomUUID()}.${extension}`, file.buffer, {
-    access: 'public',
-    addRandomSuffix: false,
-    contentType: mimeType,
-  });
-  return blob.url;
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const blob = await put(`${prefix}/${randomUUID()}.${extension}`, file.buffer, {
+      access: 'public',
+      addRandomSuffix: false,
+      contentType: mimeType,
+    });
+    return blob.url;
+  }
+
+  const id = randomUUID();
+  await saveMediaRecord(id, mimeType, file.buffer);
+  const host = req?.headers?.['x-forwarded-host'] || req?.headers?.host;
+  const proto = req?.headers?.['x-forwarded-proto'] || 'https';
+  return host
+    ? `${proto}://${host}/api/incidents?mediaId=${id}`
+    : `/api/incidents?mediaId=${id}`;
 }

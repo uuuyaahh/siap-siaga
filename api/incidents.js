@@ -1,4 +1,4 @@
-import seedIncidents from './data/incidents.json' with { type: 'json' };
+import { readFileSync } from 'node:fs';
 import { uploadMedia } from '../server/blob.js';
 import {
   categoryLabel,
@@ -15,6 +15,7 @@ import {
 } from '../server/domain.js';
 import {
   getIncident,
+  getMediaRecord,
   findIncidents,
   listIncidents,
   replaceIncidents,
@@ -22,6 +23,10 @@ import {
   withIncidentTransaction,
 } from '../server/db.js';
 import { readRequest, sendError, sendJson, setCorsHeaders } from '../server/http.js';
+
+const seedIncidents = JSON.parse(
+  readFileSync(new URL('./data/incidents.json', import.meta.url), 'utf8'),
+);
 
 export const config = { api: { bodyParser: false } };
 
@@ -43,7 +48,20 @@ export default async function handler(req, res) {
 }
 
 async function handleGet(req, res) {
-  const id = req.query?.id ?? new URL(req.url, 'https://vercel.invalid').searchParams.get('id');
+  const url = new URL(req.url, 'https://vercel.invalid');
+  const mediaId = req.query?.mediaId ?? url.searchParams.get('mediaId');
+  if (mediaId) {
+    const record = await getMediaRecord(String(mediaId));
+    if (!record) {
+      return sendJson(res, 404, { success: false, message: 'Media insiden tidak ditemukan.' });
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Type', record.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.end(record.data);
+  }
+
+  const id = req.query?.id ?? url.searchParams.get('id');
   if (id) {
     const incident = await getIncident(String(id));
     if (!incident) {
@@ -128,7 +146,7 @@ async function handlePost(req, res) {
   const lat = Number.isFinite(Number(input.lat)) ? Number(input.lat) : 5.1802;
   const lng = Number.isFinite(Number(input.lng)) ? Number(input.lng) : 97.142;
   const mediaUrl =
-    (await uploadMedia(file, 'reports')) || cleanText(input.mediaUrl) || sampleMediaUrl(category);
+    (await uploadMedia(file, 'reports', false, req)) || cleanText(input.mediaUrl) || sampleMediaUrl(category);
   const mediaType =
     file?.detectedMimeType?.startsWith('video/') || cleanText(input.mediaType) === 'video'
       ? 'video'
@@ -230,7 +248,8 @@ async function handlePost(req, res) {
 }
 
 async function handlePut(req, res) {
-  const input = await readRequest(req);
+  const { fields } = await readRequest(req);
+  const input = fields ?? {};
   const id = cleanText(input.id);
   const status = cleanText(input.status);
   const allowedStatuses = new Set(['pending', 'verified', 'responding', 'resolved', 'rejected']);
