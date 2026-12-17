@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/incidents.php",
+      "destination": "/api/incidents"
+    },
+    {
+      "source": "/api/officer_actions.php",
+      "destination": "/api/officer_actions"
+    }
+  ]
+}

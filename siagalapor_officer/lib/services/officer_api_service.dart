@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../models/officer_task_model.dart';
 
 class OfficerApiService {
+  static const String _configuredBaseUrl =
+      String.fromEnvironment('SIAGA_API_BASE_URL');
   static String? _customBaseUrl;
   static String? _resolvedBaseUrl;
 
@@ -23,10 +25,12 @@ class OfficerApiService {
 
   static List<String> get candidateBaseUrls {
     if (_customBaseUrl != null) return [_customBaseUrl!];
+    if (_configuredBaseUrl.isNotEmpty) return [_configuredBaseUrl];
     final host = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
         ? '10.0.2.2'
         : 'localhost';
     return [
+      if (kIsWeb) '${Uri.base.origin}/api',
       'http://$host:8000/api',
       'http://$host/capstone/api',
       'http://$host/capstone%20project/api',
@@ -90,7 +94,7 @@ class OfficerApiService {
     return {
       'success': false,
       'message':
-          'Tidak dapat terhubung ke server API ($currentBaseUrlLabel). Pastikan PHP / Laragon menyala.'
+          'Tidak dapat terhubung ke server API ($currentBaseUrlLabel). Periksa alamat dan koneksi server.'
     };
   }
 
@@ -139,8 +143,12 @@ class OfficerApiService {
         'officerStatus': officerStatus,
         'officerNotes': officerNotes,
       };
-      if (assignedUnit.isNotEmpty) payload['assignedUnit'] = assignedUnit;
-      if (assignedOfficer.isNotEmpty) payload['assignedOfficer'] = assignedOfficer;
+      if (assignedUnit.isNotEmpty) {
+        payload['assignedUnit'] = assignedUnit;
+      }
+      if (assignedOfficer.isNotEmpty) {
+        payload['assignedOfficer'] = assignedOfficer;
+      }
       if (officerLat != null) payload['officerLat'] = officerLat;
       if (officerLng != null) payload['officerLng'] = officerLng;
 
@@ -178,8 +186,12 @@ class OfficerApiService {
       request.fields['action'] = 'resolve_incident';
       request.fields['incidentId'] = incidentId;
       request.fields['officerNotes'] = officerNotes;
-      if (assignedUnit.isNotEmpty) request.fields['assignedUnit'] = assignedUnit;
-      if (assignedOfficer.isNotEmpty) request.fields['assignedOfficer'] = assignedOfficer;
+      if (assignedUnit.isNotEmpty) {
+        request.fields['assignedUnit'] = assignedUnit;
+      }
+      if (assignedOfficer.isNotEmpty) {
+        request.fields['assignedOfficer'] = assignedOfficer;
+      }
 
       if (resolutionPhoto != null) {
         final bytes = await resolutionPhoto.readAsBytes();

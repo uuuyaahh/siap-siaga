@@ -141,7 +141,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Otomatis mendeteksi localhost:8000 & Laragon. Isi IP Wi-Fi laptop jika menguji di HP fisik:',
+              'Web memakai API dari domain yang sama. Untuk HP, isi alamat server lokal atau domain hosting (mis. Vercel):',
               style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
             ),
             const SizedBox(height: 10),
@@ -450,7 +450,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                             );
                           }).toList(),
                           onChanged: (val) {
-                            if (val != null) setState(() => _selectedRole = val);
+                            if (val != null) {
+                              setState(() => _selectedRole = val);
+                            }
                           },
                         ),
                       ),

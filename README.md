@@ -26,6 +26,20 @@ Platform tanggap darurat terintegrasi berbasis **Geolocation (GPS)**, **Algoritm
 
 Kedua aplikasi Flutter kini dilengkapi fitur **Auto-Discovery Endpoint** dan **Dialog Pengaturan IP Server** di pojok kanan atas aplikasi, sehingga langsung terhubung otomatis baik menggunakan **PHP Built-in Server (`localhost:8000`)** maupun **Laragon / XAMPP**.
 
+### Hosting web dan API di Vercel
+
+Web dashboard tetap berupa berkas statis. API untuk deployment Vercel menggunakan **Vercel Functions (Node.js)**, **Neon Postgres** melalui Vercel Marketplace, dan **Vercel Blob** untuk foto/video. File PHP lokal tetap dipakai untuk cara menjalankan lokal yang dijelaskan di bawah.
+
+1. Import repository ini sebagai project di Vercel. Gunakan root directory repository dan framework **Other**; runtime Node.js harus versi 22 atau lebih baru.
+2. Dari Vercel Marketplace, hubungkan database **Neon Postgres** ke project dan buat **Vercel Blob store** dengan akses public untuk media laporan. Pastikan integrasi menambahkan `DATABASE_URL` serta koneksi Blob/OIDC ke Production dan Preview.
+3. Deploy project. Saat API pertama kali dipanggil, tabel `incidents` dibuat otomatis dan data demo `api/data/incidents.json` dimasukkan jika database masih kosong.
+4. Uji `https://<domain-vercel>/api/incidents.php`; respons sukses berisi data laporan. URL `.php` diteruskan ke Vercel Function yang baru.
+5. Untuk web Flutter, API pada domain yang sama terdeteksi otomatis. Di aplikasi Android, buka pengaturan server dan isi `https://<domain-vercel>/api/incidents.php` (Warga) atau `https://<domain-vercel>/api` (Officer). Untuk menanam URL saat membangun APK, gunakan `flutter build apk --dart-define=SIAGA_API_ENDPOINT=https://<domain-vercel>/api/incidents.php` dan `flutter build apk --dart-define=SIAGA_API_BASE_URL=https://<domain-vercel>/api`. Setelah tersambung, laporan dan disposisi memakai database yang sama dengan dashboard.
+
+API membatasi unggahan media sampai 3 MB per file agar sesuai batas request serverless. `DEMO_RESET_ENABLED` tidak aktif secara default. `ALLOWED_ORIGIN` dapat diisi dengan origin web dashboard; jangan menganggap konfigurasi CORS sebagai pengganti autentikasi.
+
+**Penting:** alur login dan otorisasi pada project ini masih berupa prototipe/demo, belum memadai untuk data atau operasi darurat sungguhan. Jangan gunakan untuk layanan publik atau data pribadi sampai autentikasi dispatcher/petugas, pembatasan akses API, audit log, retensi data, dan pengujian operasional diperkuat. Vercel meng-host dashboard/API; aplikasi Flutter tetap perlu dibuild dan dipasang/disalurkan terpisah di HP.
+
 ### 1. Menjalankan Backend API & Web Command Center
 
 **Opsi A — Paling Cepat (Langsung dari Folder Proyek via PHP Built-in Server):**

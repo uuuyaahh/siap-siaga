@@ -17,6 +17,8 @@ class SubmitReportResult {
 }
 
 class ApiService {
+  static const String _configuredEndpoint =
+      String.fromEnvironment('SIAGA_API_ENDPOINT');
   static String? _customEndpoint;
   static String? _resolvedEndpoint;
 
@@ -38,11 +40,15 @@ class ApiService {
     if (_customEndpoint != null) {
       return [_customEndpoint!];
     }
+    if (_configuredEndpoint.isNotEmpty) {
+      return [_configuredEndpoint];
+    }
     final host = (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
         ? '10.0.2.2'
         : 'localhost';
 
     return [
+      if (kIsWeb) '${Uri.base.origin}/api/incidents.php',
       'http://$host:8000/api/incidents.php',
       'http://$host/capstone/api/incidents.php',
       'http://$host/capstone%20project/api/incidents.php',

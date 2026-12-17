@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Otomatis mendukung localhost:8000, Laragon, atau masukkan IP Wi-Fi laptop jika memakai HP fisik:',
+              'Web memakai API dari domain yang sama. Untuk HP, isi alamat server lokal atau domain hosting (mis. Vercel):',
               style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
             ),
             const SizedBox(height: 10),
