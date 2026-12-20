@@ -1,12 +1,55 @@
 import { readFileSync } from 'node:fs';
 import { Pool } from '@neondatabase/serverless';
+import { get, put } from '@vercel/blob';
 
 const seedIncidents = JSON.parse(
   readFileSync(new URL('../api/data/incidents.json', import.meta.url), 'utf8'),
 );
 
 const INCIDENT_LOCK_ID = 7312026;
+const BLOB_INCIDENTS_PATH = 'data/incidents.json';
 let schemaPromise;
+
+function hasPostgres() {
+  return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+}
+
+function hasBlob() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+}
+
+function requireStorageMode() {
+  if (hasPostgres()) return 'postgres';
+  if (hasBlob()) return 'blob';
+  const error = new Error('Storage belum dikonfigurasi (DATABASE_URL atau Vercel Blob diperlukan).');
+  error.statusCode = 503;
+  throw error;
+}
+
+function sortByTimestampDesc(items) {
+  return [...items].sort((a, b) => String(b.timestamp ?? '').localeCompare(String(a.timestamp ?? '')));
+}
+
+async function writeBlobIncidents(incidents) {
+  await put(BLOB_INCIDENTS_PATH, JSON.stringify(incidents), {
+    access: 'public',
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    contentType: 'application/json',
+    cacheControlMaxAge: 0,
+  });
+}
+
+async function readBlobIncidents() {
+  const result = await get(BLOB_INCIDENTS_PATH, { access: 'public', useCache: false });
+  if (!result || result.statusCode !== 200 || !result.stream) {
+    const initial = structuredClone(seedIncidents);
+    await writeBlobIncidents(initial);
+    return initial;
+  }
+  const data = await new Response(result.stream).json();
+  return Array.isArray(data) ? data : structuredClone(seedIncidents);
+}
 
 function getPool() {
   const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -68,6 +111,9 @@ async function ensureSchema() {
 }
 
 export async function listIncidents() {
+  if (requireStorageMode() === 'blob') {
+    return sortByTimestampDesc(await readBlobIncidents());
+  }
   await ensureSchema();
   const result = await getPool().query(
     `SELECT payload FROM incidents
@@ -77,12 +123,26 @@ export async function listIncidents() {
 }
 
 export async function getIncident(id) {
+  if (requireStorageMode() === 'blob') {
+    const incidents = await readBlobIncidents();
+    return incidents.find((item) => item.id === id) ?? null;
+  }
   await ensureSchema();
   const result = await getPool().query('SELECT payload FROM incidents WHERE id = $1', [id]);
   return result.rows[0]?.payload ?? null;
 }
 
 export async function withIncidentTransaction(callback) {
+  if (requireStorageMode() === 'blob') {
+    const incidents = await readBlobIncidents();
+    const client = { mode: 'blob', incidents, dirty: false };
+    const result = await callback(client);
+    if (client.dirty) {
+      await writeBlobIncidents(client.incidents);
+    }
+    return result;
+  }
+
   await ensureSchema();
   const client = await getPool().connect();
 
@@ -100,7 +160,32 @@ export async function withIncidentTransaction(callback) {
   }
 }
 
+export async function getIncidentForUpdate(client, id) {
+  if (client?.mode === 'blob') {
+    return client.incidents.find((item) => item.id === id) ?? null;
+  }
+  const result = await client.query('SELECT payload FROM incidents WHERE id = $1 FOR UPDATE', [id]);
+  return result.rows[0]?.payload ?? null;
+}
+
+export async function incidentExists(client, id) {
+  if (client?.mode === 'blob') {
+    return client.incidents.some((item) => item.id === id);
+  }
+  const found = await client.query('SELECT 1 FROM incidents WHERE id = $1', [id]);
+  return found.rowCount > 0;
+}
+
 export async function findIncidents(client, category) {
+  if (client?.mode === 'blob') {
+    return sortByTimestampDesc(
+      client.incidents.filter(
+        (item) =>
+          item.category === category &&
+          !['resolved', 'rejected'].includes(item.status || 'pending'),
+      ),
+    );
+  }
   const result = await client.query(
     `SELECT payload FROM incidents
      WHERE payload->>'category' = $1
@@ -112,6 +197,16 @@ export async function findIncidents(client, category) {
 }
 
 export async function saveIncident(client, incident) {
+  if (client?.mode === 'blob') {
+    const index = client.incidents.findIndex((item) => item.id === incident.id);
+    if (index >= 0) {
+      client.incidents[index] = incident;
+    } else {
+      client.incidents.unshift(incident);
+    }
+    client.dirty = true;
+    return;
+  }
   await client.query(
     `INSERT INTO incidents (id, payload, created_at, updated_at)
      VALUES ($1, $2::jsonb, COALESCE($3::timestamptz, NOW()), NOW())
@@ -129,6 +224,10 @@ export async function saveIncidentBatch(client, incidents) {
 }
 
 export async function replaceIncidents(incidents) {
+  if (requireStorageMode() === 'blob') {
+    await writeBlobIncidents(incidents);
+    return;
+  }
   return withIncidentTransaction(async (client) => {
     await client.query('DELETE FROM incidents');
     await saveIncidentBatch(client, incidents);

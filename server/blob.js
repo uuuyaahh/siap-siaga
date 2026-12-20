@@ -51,7 +51,7 @@ export async function uploadMedia(file, prefix, imagesOnly = false, req = null) 
   }
 
   file.detectedMimeType = mimeType;
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
     const blob = await put(`${prefix}/${randomUUID()}.${extension}`, file.buffer, {
       access: 'public',
       addRandomSuffix: false,

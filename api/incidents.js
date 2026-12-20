@@ -15,8 +15,10 @@ import {
 } from '../server/domain.js';
 import {
   getIncident,
+  getIncidentForUpdate,
   getMediaRecord,
   findIncidents,
+  incidentExists,
   listIncidents,
   replaceIncidents,
   saveIncident,
@@ -98,10 +100,7 @@ async function handlePost(req, res) {
 
   if (input.action === 'confirm_witness' && input.incidentId) {
     const result = await withIncidentTransaction(async (client) => {
-      const existing = await client.query('SELECT payload FROM incidents WHERE id = $1 FOR UPDATE', [
-        String(input.incidentId),
-      ]);
-      const incident = existing.rows[0]?.payload;
+      const incident = await getIncidentForUpdate(client, String(input.incidentId));
       if (!incident) return null;
 
       const isAnonymous = parseBoolean(input.isAnonymous, true);
@@ -157,8 +156,7 @@ async function handlePost(req, res) {
   const created = await withIncidentTransaction(async (client) => {
     let id = incidentId(isSOS);
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      const found = await client.query('SELECT 1 FROM incidents WHERE id = $1', [id]);
-      if (found.rowCount === 0) break;
+      if (!(await incidentExists(client, id))) break;
       id = incidentId(isSOS);
     }
 
@@ -258,8 +256,7 @@ async function handlePut(req, res) {
   }
 
   const updated = await withIncidentTransaction(async (client) => {
-    const result = await client.query('SELECT payload FROM incidents WHERE id = $1 FOR UPDATE', [id]);
-    const incident = result.rows[0]?.payload;
+    const incident = await getIncidentForUpdate(client, id);
     if (!incident) return null;
 
     const now = isoNow();
