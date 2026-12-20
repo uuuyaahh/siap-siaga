@@ -67,11 +67,6 @@
         <span id="live-clock-display">--:--:-- WIB</span>
       </div>
 
-      <button class="btn-nav-tool btn-nav-download" onclick="window.openDownloadApkModal()" title="Unduh Aplikasi Android (APK) Warga &amp; Petugas">
-        <i class="fab fa-android"></i>
-        <span>Unduh APK</span>
-      </button>
-
       <button class="btn-nav-tool btn-nav-call" onclick="window.openManualReportModal()" title="Input Laporan Panggilan Darurat 112">
         <i class="fas fa-phone-volume"></i>
         <span>Input 112</span>
@@ -465,48 +460,6 @@
         <button class="modal-close-btn" onclick="window.closeLightbox()"><i class="fas fa-times"></i></button>
       </div>
       <img id="lightbox-img" src="" alt="Bukti Insiden">
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: DOWNLOAD ANDROID APK (WARGA & PETUGAS)                       -->
-  <!-- ===================================================================== -->
-  <div id="modal-download-apk" class="modal-backdrop" onclick="window.closeDownloadApkModal()">
-    <div class="modal-content modal-apk" onclick="event.stopPropagation()">
-      <div class="modal-header">
-        <div class="card-title">
-          <i class="fab fa-android" style="color:#10b981"></i> Unduh Aplikasi Android Siap Siaga (APK)
-        </div>
-        <button class="modal-close-btn" onclick="window.closeDownloadApkModal()"><i class="fas fa-times"></i></button>
-      </div>
-      <p class="apk-modal-subtitle">
-        Kedua aplikasi sudah terhubung otomatis ke server produksi <strong>https://siap-siaga-ten.vercel.app</strong> tanpa perlu pengaturan manual.
-      </p>
-      <div class="apk-download-grid">
-        <div class="apk-card apk-card-citizen">
-          <div class="apk-card-badge">PELAPOR / WARGA</div>
-          <h3><i class="fas fa-bullhorn"></i> SiagaLapor Warga</h3>
-          <p>Tombol SOS darurat 3 detik, lapor insiden cepat dengan GPS &amp; foto, Radar Warga, serta pantau status penanganan secara live.</p>
-          <a class="apk-download-btn apk-btn-citizen" href="https://github.com/uuuyaahh/siap-siaga/releases/download/apk-latest/SiagaLapor-Warga.apk" target="_blank" rel="noopener">
-            <i class="fas fa-download"></i> Unduh Warga (.apk)
-          </a>
-        </div>
-        <div class="apk-card apk-card-officer">
-          <div class="apk-card-badge">PETUGAS LAPANGAN</div>
-          <h3><i class="fas fa-shield-halved"></i> SiagaLapor Petugas</h3>
-          <p>Login 7 pos siaga (contoh: <code>POS-DK-01</code>, sandi <code>siaga112</code>), terima disposisi prioritas, navigasi Maps, dan berita acara foto.</p>
-          <a class="apk-download-btn apk-btn-officer" href="https://github.com/uuuyaahh/siap-siaga/releases/download/apk-latest/SiagaLapor-Petugas.apk" target="_blank" rel="noopener">
-            <i class="fas fa-download"></i> Unduh Petugas (.apk)
-          </a>
-        </div>
-      </div>
-      <div class="apk-install-note">
-        <i class="fas fa-circle-info"></i>
-        <span>
-          Saat menginstal di Android, izinkan opsi <em>"Instal dari sumber tidak dikenal"</em> bila diminta.
-          Arsip rilis: <a href="https://github.com/uuuyaahh/siap-siaga/releases/tag/apk-latest" target="_blank" rel="noopener">GitHub Releases (apk-latest)</a>.
-        </span>
-      </div>
     </div>
   </div>
 
