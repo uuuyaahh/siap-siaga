@@ -432,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.visibilityState === 'visible') {
       pollLatestIncidents();
     }
-  }, 4000);
+  }, 2000);
 });
 
 // --- AUDIO ALERT SYNTHESIZER ---
@@ -560,7 +560,11 @@ async function loadData() {
   renderAll({ forceDetail: true });
 }
 
+let isPollingIncidents = false;
+
 async function pollLatestIncidents() {
+  if (isPollingIncidents) return;
+  isPollingIncidents = true;
   try {
     const res = await fetch('api/incidents.php', { cache: 'no-store' });
     if (!res.ok) return;
@@ -613,6 +617,8 @@ async function pollLatestIncidents() {
     renderAll();
   } catch (_) {
     setSyncOnline(false);
+  } finally {
+    isPollingIncidents = false;
   }
 }
 

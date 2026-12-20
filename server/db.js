@@ -1,13 +1,16 @@
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Pool } from '@neondatabase/serverless';
-import { get, put } from '@vercel/blob';
+import { del, list, put } from '@vercel/blob';
 
 const seedIncidents = JSON.parse(
   readFileSync(new URL('../api/data/incidents.json', import.meta.url), 'utf8'),
 );
 
 const INCIDENT_LOCK_ID = 7312026;
-const BLOB_INCIDENTS_PATH = 'data/incidents.json';
+const BLOB_INCIDENTS_PREFIX = 'data/incidents';
+const BLOB_SNAPSHOT_PREFIX = 'data/incidents-';
+const BLOB_LEGACY_PATH = 'data/incidents.json';
 let schemaPromise;
 
 function hasPostgres() {
@@ -31,23 +34,52 @@ function sortByTimestampDesc(items) {
 }
 
 async function writeBlobIncidents(incidents) {
-  await put(BLOB_INCIDENTS_PATH, JSON.stringify(incidents), {
+  const pathname = `${BLOB_SNAPSHOT_PREFIX}${String(Date.now()).padStart(15, '0')}-${randomUUID().slice(0, 8)}.json`;
+  const created = await put(pathname, JSON.stringify(incidents), {
     access: 'public',
     addRandomSuffix: false,
-    allowOverwrite: true,
     contentType: 'application/json',
-    cacheControlMaxAge: 0,
+    cacheControlMaxAge: 60,
   });
+
+  try {
+    const { blobs } = await list({ prefix: BLOB_INCIDENTS_PREFIX });
+    const snapshots = blobs
+      .filter((b) => b.pathname.startsWith(BLOB_SNAPSHOT_PREFIX) && b.pathname.endsWith('.json'))
+      .sort((a, b) => b.pathname.localeCompare(a.pathname));
+    const legacy = blobs.filter((b) => b.pathname === BLOB_LEGACY_PATH);
+    const urlsToDelete = [
+      ...snapshots.slice(2).map((b) => b.url),
+      ...legacy.map((b) => b.url),
+    ];
+    if (urlsToDelete.length > 0) {
+      await del(urlsToDelete);
+    }
+  } catch (error) {
+    console.warn('Blob snapshot cleanup warning:', error?.message ?? error);
+  }
+
+  return created;
 }
 
 async function readBlobIncidents() {
-  const result = await get(BLOB_INCIDENTS_PATH, { access: 'public', useCache: false });
-  if (!result || result.statusCode !== 200 || !result.stream) {
+  const { blobs } = await list({ prefix: BLOB_INCIDENTS_PREFIX });
+  const snapshots = blobs
+    .filter((b) => b.pathname.startsWith(BLOB_SNAPSHOT_PREFIX) && b.pathname.endsWith('.json'))
+    .sort((a, b) => b.pathname.localeCompare(a.pathname));
+  const latest = snapshots[0] ?? blobs.find((b) => b.pathname === BLOB_LEGACY_PATH);
+
+  if (!latest) {
     const initial = structuredClone(seedIncidents);
     await writeBlobIncidents(initial);
     return initial;
   }
-  const data = await new Response(result.stream).json();
+
+  const res = await fetch(latest.url, { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch latest incidents snapshot (${res.status}).`);
+  }
+  const data = await res.json();
   return Array.isArray(data) ? data : structuredClone(seedIncidents);
 }
 
