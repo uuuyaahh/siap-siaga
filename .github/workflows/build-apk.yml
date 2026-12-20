@@ -1,0 +1,67 @@
+name: Build Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'siagalapor_app/**'
+      - 'siagalapor_officer/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Build SiagaLapor Warga APK
+        run: |
+          cd siagalapor_app
+          flutter pub get
+          flutter build apk --release --dart-define=SIAGA_API_ENDPOINT=https://siap-siaga-ten.vercel.app/api/incidents.php
+          cp build/app/outputs/flutter-apk/app-release.apk ../SiagaLapor-Warga.apk
+
+      - name: Build SiagaLapor Petugas APK
+        run: |
+          cd siagalapor_officer
+          flutter pub get
+          flutter build apk --release --dart-define=SIAGA_API_BASE_URL=https://siap-siaga-ten.vercel.app/api
+          cp build/app/outputs/flutter-apk/app-release.apk ../SiagaLapor-Petugas.apk
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: siap-siaga-android-apks
+          path: |
+            SiagaLapor-Warga.apk
+            SiagaLapor-Petugas.apk
+
+      - name: Publish APKs to GitHub Release (apk-latest)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest SiagaLapor-Warga.apk SiagaLapor-Petugas.apk --clobber
+          else
+            gh release create apk-latest SiagaLapor-Warga.apk SiagaLapor-Petugas.apk \
+              --latest \
+              --title "Siap Siaga Android APK (Siap Instal)" \
+              --notes "APK Android resmi SiagaLapor Warga & Petugas yang sudah terhubung otomatis ke https://siap-siaga-ten.vercel.app"
+          fi

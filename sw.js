@@ -1,5 +1,5 @@
 // Service Worker for Siap Siaga PWA (Offline App Shell, Never Cache Live API)
-const CACHE_NAME = 'siapsiaga-v2.4';
+const CACHE_NAME = 'siapsiaga-v2.5';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

@@ -1818,6 +1818,14 @@ window.closeManualReportModal = function () {
   document.getElementById('modal-manual-report')?.classList.remove('active');
 };
 
+window.openDownloadApkModal = function () {
+  document.getElementById('modal-download-apk')?.classList.add('active');
+};
+
+window.closeDownloadApkModal = function () {
+  document.getElementById('modal-download-apk')?.classList.remove('active');
+};
+
 window.submitManualReport = async function (e) {
   e.preventDefault();
   const payload = {

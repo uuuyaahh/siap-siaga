@@ -93,6 +93,7 @@ class ApiService {
 
     return [
       if (kIsWeb) '${Uri.base.origin}/api/incidents.php',
+      'https://siap-siaga-ten.vercel.app/api/incidents.php',
       'http://$host:8000/api/incidents.php',
       'http://$host/capstone/api/incidents.php',
       'http://$host/capstone%20project/api/incidents.php',

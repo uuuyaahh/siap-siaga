@@ -75,6 +75,7 @@ class OfficerApiService {
         : 'localhost';
     return [
       if (kIsWeb) '${Uri.base.origin}/api',
+      'https://siap-siaga-ten.vercel.app/api',
       'http://$host:8000/api',
       'http://$host/capstone/api',
       'http://$host/capstone%20project/api',
