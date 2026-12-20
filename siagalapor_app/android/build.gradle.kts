@@ -16,6 +16,27 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
 subprojects {
+    afterEvaluate {
+        if (plugins.hasPlugin("com.android.library")) {
+            val androidExt = extensions.findByName("android")
+            if (androidExt != null) {
+                val setCompileSdk = androidExt.javaClass.methods.firstOrNull {
+                    it.name == "setCompileSdk" && it.parameterCount == 1 &&
+                        (it.parameterTypes[0] == Int::class.javaPrimitiveType || it.parameterTypes[0] == Int::class.javaObjectType)
+                }
+                if (setCompileSdk != null) {
+                    setCompileSdk.invoke(androidExt, 36)
+                } else {
+                    androidExt.javaClass.methods.firstOrNull {
+                        it.name == "compileSdkVersion" && it.parameterCount == 1 &&
+                            (it.parameterTypes[0] == Int::class.javaPrimitiveType || it.parameterTypes[0] == Int::class.javaObjectType)
+                    }?.invoke(androidExt, 36)
+                }
+            }
+        }
+    }
+}
+subprojects {
     project.evaluationDependsOn(":app")
 }
 
