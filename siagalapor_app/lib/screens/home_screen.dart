@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../models/incident_model.dart';
 import '../services/api_service.dart';
+import '../theme/siaga_theme.dart';
 import 'emergency_flow_screen.dart';
 import 'incident_detail_screen.dart';
 import 'report_form_screen.dart';
@@ -17,58 +18,96 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> {
   int _selectedTabIndex = 0;
   bool _isAnonymous = true;
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
 
   List<Incident> _incidents = [];
   bool _isLoading = false;
+  String? _loadError;
   String _historyFilter = 'all'; // 'all', 'active', 'resolved'
   double _myLat = 5.1802;
   double _myLng = 97.1420;
   Timer? _autoSyncTimer;
 
   final List<Map<String, dynamic>> _quickReportCategories = const [
-    {'id': 'accident', 'label': 'Lakalantas', 'icon': Icons.car_crash_rounded, 'color': Color(0xFFEF4444)},
-    {'id': 'fire', 'label': 'Kebakaran', 'icon': Icons.local_fire_department_rounded, 'color': Color(0xFFDC2626)},
-    {'id': 'medical', 'label': 'Medis 119', 'icon': Icons.emergency_rounded, 'color': Color(0xFF10B981)},
-    {'id': 'crime', 'label': 'Kriminal', 'icon': Icons.shield_rounded, 'color': Color(0xFF8B5CF6)},
-    {'id': 'disaster', 'label': 'Bencana', 'icon': Icons.thunderstorm_rounded, 'color': Color(0xFF3B82F6)},
-    {'id': 'suspicious', 'label': 'Mencurigakan', 'icon': Icons.person_search_rounded, 'color': Color(0xFFF59E0B)},
+    {
+      'id': 'accident',
+      'label': 'Lakalantas',
+      'subtitle': 'Tabrakan jalan',
+      'icon': Icons.car_crash_rounded,
+      'color': SiagaColors.accentRed,
+    },
+    {
+      'id': 'fire',
+      'label': 'Kebakaran',
+      'subtitle': 'Api & kebocoran gas',
+      'icon': Icons.local_fire_department_rounded,
+      'color': SiagaColors.accentRedMid,
+    },
+    {
+      'id': 'medical',
+      'label': 'Medis 119',
+      'subtitle': 'Ambulans darurat',
+      'icon': Icons.emergency_rounded,
+      'color': SiagaColors.accentGreen,
+    },
+    {
+      'id': 'crime',
+      'label': 'Kriminal',
+      'subtitle': 'Tindak kejahatan',
+      'icon': Icons.shield_rounded,
+      'color': SiagaColors.accentPurple,
+    },
+    {
+      'id': 'disaster',
+      'label': 'Bencana',
+      'subtitle': 'Banjir & evakuasi',
+      'icon': Icons.thunderstorm_rounded,
+      'color': SiagaColors.accentBlue,
+    },
+    {
+      'id': 'suspicious',
+      'label': 'Mencurigakan',
+      'subtitle': 'Laporan warga',
+      'icon': Icons.person_search_rounded,
+      'color': SiagaColors.accentAmber,
+    },
   ];
 
-  final List<Map<String, String>> _firstAidGuides = const [
+  final List<Map<String, dynamic>> _firstAidGuides = const [
     {
-      'title': 'Panduan Golden Hour: Kecelakaan Lalu Lintas',
+      'title': 'Golden Hour: Kecelakaan Lalu Lintas',
+      'icon': Icons.car_crash_rounded,
+      'color': SiagaColors.accentRed,
       'body':
-          '1. Jangan memindahkan korban cedera leher/tulang belakang kecuali ada bahaya api.\n2. Tekan luka berdarah dengan kain bersih.\n3. Amankan radius 15 meter dari arus kendaraan sambil menunggu ambulans tiba.'
+          '1. Jangan memindahkan korban cedera leher atau tulang belakang kecuali ada bahaya api.\n'
+          '2. Tekan luka berdarah dengan kain bersih secara stabil.\n'
+          '3. Amankan radius 15 meter dari arus kendaraan sambil menunggu ambulans tiba.',
     },
     {
-      'title': 'Mitigasi Awal: Kebakaran & Kebocoran Gas',
+      'title': 'Mitigasi Awal: Kebakaran & Gas',
+      'icon': Icons.local_fire_department_rounded,
+      'color': SiagaColors.accentAmber,
       'body':
-          '1. Matikan sakelar listrik utama (MCB) bila aman.\n2. Evakuasi warga merunduk di bawah kepulan asap.\n3. Jangan menyiram korsleting listrik atau minyak panas dengan air biasa.'
+          '1. Matikan sakelar listrik utama (MCB) apabila aman dijangkau.\n'
+          '2. Evakuasi warga dengan posisi merunduk di bawah kepulan asap.\n'
+          '3. Jangan menyiram korsleting listrik atau minyak panas menggunakan air biasa.',
     },
     {
-      'title': 'Pertolongan Pertama: Korban Pingsan / Henti Jantung',
+      'title': 'Pertolongan Pertama: Korban Pingsan',
+      'icon': Icons.medical_services_rounded,
+      'color': SiagaColors.accentGreen,
       'body':
-          '1. Periksa kesadaran dan pernapasan dalam 10 detik.\n2. Longgarkan pakaian di area leher/dada.\n3. Lakukan kompresi dada (RJP 100-120x/menit) bila korban tidak bernapas hingga tim medis PMI/RSUD tiba.'
+          '1. Periksa kesadaran dan pernapasan korban selama 10 detik.\n'
+          '2. Longgarkan pakaian di area leher dan dada.\n'
+          '3. Lakukan kompresi dada (RJP 100-120x/menit) bila tidak bernapas hingga tim medis tiba.',
     },
   ];
 
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
-
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.12).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-
     _detectUserLocation();
     _loadIncidents();
 
@@ -80,7 +119,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   void dispose() {
     _autoSyncTimer?.cancel();
-    _pulseController.dispose();
     super.dispose();
   }
 
@@ -108,12 +146,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Future<void> _loadIncidents({bool silent = false}) async {
     if (!silent) setState(() => _isLoading = true);
     final list = await ApiService.fetchIncidents();
-    if (mounted) {
-      setState(() {
-        _incidents = list;
-        _isLoading = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() {
+      _incidents = list;
+      _loadError = ApiService.lastError;
+      _isLoading = false;
+    });
   }
 
   void _openServerConfigDialog() {
@@ -121,14 +159,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF111827),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: SiagaColors.bgSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: SiagaColors.borderSubtle),
+        ),
         title: Text(
           'Pengaturan Koneksi Server API',
           style: GoogleFonts.plusJakartaSans(
             fontWeight: FontWeight.w800,
-            fontSize: 15,
-            color: Colors.white,
+            fontSize: 15.5,
+            color: SiagaColors.textPrimary,
           ),
         ),
         content: Column(
@@ -136,20 +177,40 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Web memakai API dari domain yang sama. Untuk HP, cukup tempel domain Vercel Anda (disimpan permanen, path /api/incidents.php diisi otomatis):',
-              style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
+              'Tempel domain Vercel Anda (disimpan permanen, path /api/incidents.php diisi otomatis):',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+                height: 1.45,
+              ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             TextField(
               controller: ctrl,
-              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 12.5),
+              style: GoogleFonts.jetBrainsMono(
+                color: SiagaColors.textPrimary,
+                fontSize: 12,
+              ),
               decoration: InputDecoration(
                 hintText: 'https://project-anda.vercel.app',
+                hintStyle: GoogleFonts.jetBrainsMono(
+                  color: SiagaColors.textMuted,
+                  fontSize: 12,
+                ),
                 filled: true,
-                fillColor: const Color(0xFF1E293B),
+                fillColor: SiagaColors.bgElevated,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide.none,
+                  borderSide: const BorderSide(color: SiagaColors.borderSubtle),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: SiagaColors.borderSubtle),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: SiagaColors.accentSky),
                 ),
               ),
             ),
@@ -162,10 +223,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               Navigator.pop(ctx);
               _loadIncidents();
             },
-            child: Text('Auto-Detect', style: GoogleFonts.plusJakartaSans(color: const Color(0xFF38BDF8))),
+            child: Text(
+              'Auto-Detect',
+              style: GoogleFonts.plusJakartaSans(
+                color: SiagaColors.accentSky,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: SiagaColors.accentGreen,
+              foregroundColor: const Color(0xFF052E16),
+              minimumSize: const Size(88, 44),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
             onPressed: () {
               ApiService.setCustomEndpoint(ctrl.text);
               Navigator.pop(ctx);
@@ -173,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             },
             child: Text(
               'Simpan',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w800),
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -209,10 +281,10 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             });
 
             return Dialog(
-              backgroundColor: const Color(0xFF111827),
+              backgroundColor: SiagaColors.bgSurface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: Color(0xFFEF4444), width: 2),
+                side: const BorderSide(color: SiagaColors.accentRed, width: 1.8),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -223,53 +295,53 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       alignment: Alignment.center,
                       children: [
                         SizedBox(
-                          width: 86,
-                          height: 86,
+                          width: 84,
+                          height: 84,
                           child: CircularProgressIndicator(
                             value: secondsLeft / 3,
                             strokeWidth: 6,
-                            color: const Color(0xFFEF4444),
-                            backgroundColor: Colors.white10,
+                            color: SiagaColors.accentRed,
+                            backgroundColor: SiagaColors.bgElevated,
                           ),
                         ),
                         Text(
                           '$secondsLeft',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            color: SiagaColors.textPrimary,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'SAFETY ABORT TIMER (3 DETIK)',
+                      'Safety Abort Timer (3 Detik)',
                       style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
-                        color: const Color(0xFFEF4444),
-                        letterSpacing: 0.4,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: SiagaColors.accentRed,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Membuka transmisi sinyal darurat ke Command Center dalam $secondsLeft detik...',
+                      'Membuka pengiriman sinyal darurat ke Command Center dalam $secondsLeft detik.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        color: Colors.grey[300],
-                        height: 1.4,
+                        fontSize: 12.5,
+                        color: SiagaColors.textSecondary,
+                        height: 1.45,
                       ),
                     ),
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,
                       height: 46,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.12),
-                          side: const BorderSide(color: Colors.white24),
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: SiagaColors.textPrimary,
+                          backgroundColor: SiagaColors.bgElevated,
+                          side: const BorderSide(color: SiagaColors.borderStrong),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: () {
@@ -277,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                           Navigator.of(dialogCtx).pop();
                           ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
-                              backgroundColor: const Color(0xFF2563EB),
+                              backgroundColor: SiagaColors.accentBlue,
                               duration: const Duration(seconds: 2),
                               content: Text(
                                 'Panggilan SOS dibatalkan. Tidak ada alarm yang dikirim.',
@@ -289,12 +361,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             ),
                           );
                         },
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
+                        icon: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
                         label: Text(
-                          'BATALKAN (SALAH TEKAN)',
+                          'Batalkan (Salah Tekan)',
                           style: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w800,
-                            fontSize: 12,
+                            fontSize: 12.5,
                             color: Colors.white,
                           ),
                         ),
@@ -318,10 +390,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: res.incident != null ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+        backgroundColor: res.incident != null ? SiagaColors.accentGreen : SiagaColors.accentRed,
         content: Text(
           res.message,
-          style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.w700),
+          style: GoogleFonts.plusJakartaSans(
+            color: res.incident != null ? const Color(0xFF052E16) : Colors.white,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -336,40 +411,54 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         _incidents.where((i) => i.status != 'resolved' && i.status != 'rejected').length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
+      backgroundColor: SiagaColors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF111827),
+        backgroundColor: SiagaColors.bgSurface,
         elevation: 0,
+        scrolledUnderElevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: SiagaColors.borderSubtle),
+        ),
+        titleSpacing: 16,
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(7),
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFEF4444), Color(0xFFB91C1C)],
+                  colors: [SiagaColors.accentRed, SiagaColors.accentRedDeep],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(9),
+                borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.shield_rounded, color: Colors.white, size: 18),
+              child: const Icon(Icons.shield_rounded, color: Colors.white, size: 19),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 11),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Siap Siaga Emergency',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
                       fontWeight: FontWeight.w800,
-                      fontSize: 15.5,
-                      color: Colors.white,
+                      fontSize: 15,
+                      color: SiagaColors.textPrimary,
                     ),
                   ),
                   Text(
-                    'Pelaporan Warga & Perlindungan UU PDP',
+                    'Pelaporan Warga · Lhokseumawe',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10.5,
-                      color: Colors.grey[400],
+                      fontSize: 11,
+                      color: SiagaColors.textSecondary,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -379,12 +468,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            margin: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+              color: SiagaColors.accentGreen.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: SiagaColors.accentGreen.withValues(alpha: 0.35)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -393,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   width: 6,
                   height: 6,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF10B981),
+                    color: SiagaColors.accentGreen,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -401,9 +490,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 Text(
                   'GPS Aktif',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF10B981),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: SiagaColors.accentGreen,
                   ),
                 ),
               ],
@@ -412,7 +501,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
           IconButton(
             tooltip: 'Pengaturan Server API',
             onPressed: _openServerConfigDialog,
-            icon: const Icon(Icons.tune_rounded, color: Colors.white70, size: 20),
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            icon: const Icon(Icons.tune_rounded, color: SiagaColors.textSecondary, size: 21),
           ),
         ],
       ),
@@ -420,383 +510,549 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         child: IndexedStack(
           index: _selectedTabIndex,
           children: [
-            _buildTab1EmergencyHome(),
+            _buildTab1EmergencyHome(activeAlertsCount),
             _buildTab2NearbyRadar(),
             _buildTab3HistoryTracking(),
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: const Color(0xFF111827),
-          indicatorColor: const Color(0xFFEF4444).withValues(alpha: 0.2),
-          labelTextStyle: WidgetStateProperty.all(
-            GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w700),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: SiagaColors.bgSurface,
+          border: Border(top: BorderSide(color: SiagaColors.borderSubtle)),
+        ),
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor: SiagaColors.bgSurface,
+            indicatorColor: SiagaColors.accentRed.withValues(alpha: 0.16),
+            labelTextStyle: WidgetStateProperty.resolveWith((states) {
+              final selected = states.contains(WidgetState.selected);
+              return GoogleFonts.plusJakartaSans(
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? SiagaColors.textPrimary : SiagaColors.textSecondary,
+              );
+            }),
+          ),
+          child: NavigationBar(
+            height: 66,
+            selectedIndex: _selectedTabIndex,
+            onDestinationSelected: (idx) => setState(() => _selectedTabIndex = idx),
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.sos_rounded, color: SiagaColors.textSecondary),
+                selectedIcon: Icon(Icons.sos_rounded, color: SiagaColors.accentRed),
+                label: 'SOS & Lapor',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: activeAlertsCount > 0,
+                  backgroundColor: SiagaColors.accentRed,
+                  label: Text('$activeAlertsCount'),
+                  child: const Icon(Icons.radar_rounded, color: SiagaColors.textSecondary),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: activeAlertsCount > 0,
+                  backgroundColor: SiagaColors.accentRed,
+                  label: Text('$activeAlertsCount'),
+                  child: const Icon(Icons.radar_rounded, color: SiagaColors.accentRed),
+                ),
+                label: 'Radar Warga',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.fact_check_outlined, color: SiagaColors.textSecondary),
+                selectedIcon: Icon(Icons.fact_check_rounded, color: SiagaColors.accentRed),
+                label: 'Status Live',
+              ),
+            ],
           ),
         ),
-        child: NavigationBar(
-          height: 64,
-          selectedIndex: _selectedTabIndex,
-          onDestinationSelected: (idx) => setState(() => _selectedTabIndex = idx),
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.sos_rounded, color: Colors.grey),
-              selectedIcon: Icon(Icons.sos_rounded, color: Color(0xFFEF4444)),
-              label: 'SOS & Lapor',
-            ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: activeAlertsCount > 0,
-                label: Text('$activeAlertsCount'),
-                child: const Icon(Icons.radar_rounded, color: Colors.grey),
+      ),
+    );
+  }
+
+  // --- TAB 1: SOS & QUICK REPORT (STATIC, NO BOBBING) ---
+  Widget _buildTab1EmergencyHome(int activeAlertsCount) {
+    return RefreshIndicator(
+      onRefresh: _loadIncidents,
+      color: SiagaColors.accentRed,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Compact Telemetry Status Bar (matches EOC style)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: SiagaColors.bgSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: SiagaColors.borderSubtle),
               ),
-              selectedIcon: Badge(
-                isLabelVisible: activeAlertsCount > 0,
-                label: Text('$activeAlertsCount'),
-                child: const Icon(Icons.radar_rounded, color: Color(0xFFEF4444)),
+              child: Row(
+                children: [
+                  const Icon(Icons.my_location_rounded, color: SiagaColors.accentSky, size: 16),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${_myLat.toStringAsFixed(4)}, ${_myLng.toStringAsFixed(4)}',
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: SiagaColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: activeAlertsCount > 0
+                          ? SiagaColors.accentAmber.withValues(alpha: 0.14)
+                          : SiagaColors.accentGreen.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '$activeAlertsCount Insiden Aktif',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: activeAlertsCount > 0
+                            ? SiagaColors.accentAmber
+                            : SiagaColors.accentGreen,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Segarkan data',
+                    onPressed: _isLoading ? null : () => _loadIncidents(),
+                    visualDensity: VisualDensity.compact,
+                    constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                    icon: const Icon(Icons.refresh_rounded, color: SiagaColors.textSecondary, size: 18),
+                  ),
+                ],
               ),
-              label: 'Radar Warga',
             ),
-            const NavigationDestination(
-              icon: Icon(Icons.fact_check_outlined, color: Colors.grey),
-              selectedIcon: Icon(Icons.fact_check_rounded, color: Color(0xFFEF4444)),
-              label: 'Status Live',
+
+            const SizedBox(height: 14),
+
+            // Static Focal SOS Console Card (single glow accent on screen)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              decoration: BoxDecoration(
+                color: SiagaColors.bgSurface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: SiagaColors.accentRed.withValues(alpha: 0.28),
+                  width: 1.2,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'Panggilan Darurat Cepat',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: SiagaColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Tekan tombol di bawah saat kondisi mengancam jiwa',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: SiagaColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Strictly fixed-size static concentric rings (zero movement)
+                  SizedBox(
+                    width: 212,
+                    height: 212,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 212,
+                          height: 212,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: SiagaColors.accentRed.withValues(alpha: 0.24),
+                              width: 1.2,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: 188,
+                          height: 188,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: SiagaColors.accentRed.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        Container(
+                          width: 164,
+                          height: 164,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: SiagaColors.accentRed.withValues(alpha: 0.34),
+                                blurRadius: 24,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const RadialGradient(
+                                  colors: [
+                                    SiagaColors.accentRed,
+                                    SiagaColors.accentRedMid,
+                                    SiagaColors.accentRedDark,
+                                  ],
+                                  stops: [0.22, 0.72, 1.0],
+                                ),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _showEmergencyCountdown,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: Colors.white,
+                                      size: 32,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'SOS',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 34,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                        letterSpacing: 2.4,
+                                        height: 1.05,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      'TEKAN DARURAT',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white.withValues(alpha: 0.92),
+                                        letterSpacing: 0.9,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.timer_outlined, color: SiagaColors.textSecondary, size: 15),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Safety Abort 3 detik · Terhubung ke 7 Pos Siaga',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: SiagaColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
+
+            const SizedBox(height: 14),
+
+            // Anonymous UU PDP Mode Switch Card
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: SiagaColors.bgSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _isAnonymous
+                      ? SiagaColors.accentGreen.withValues(alpha: 0.42)
+                      : SiagaColors.borderSubtle,
+                  width: 1.2,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _isAnonymous ? Icons.verified_user_rounded : Icons.person_outline_rounded,
+                    color: _isAnonymous ? SiagaColors.accentGreen : SiagaColors.textSecondary,
+                    size: 24,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                'Mode Pelapor Anonim',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                  color: SiagaColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: _isAnonymous
+                                    ? SiagaColors.accentGreen.withValues(alpha: 0.16)
+                                    : SiagaColors.bgElevated,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                _isAnonymous ? 'UU PDP AKTIF' : 'NONAKTIF',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  color: _isAnonymous
+                                      ? SiagaColors.accentGreen
+                                      : SiagaColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _isAnonymous
+                              ? 'Identitas disamarkan otomatis (SHA-256) sesuai UU No. 27/2022.'
+                              : 'Nama & kontak disertakan untuk koordinasi petugas.',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            color: SiagaColors.textSecondary,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch(
+                    value: _isAnonymous,
+                    activeThumbColor: SiagaColors.accentGreen,
+                    onChanged: (val) => setState(() => _isAnonymous = val),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            // Quick Non-SOS Category Grid (2 columns, comfortable tap targets)
+            Text(
+              'Lapor Insiden Terarah',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: SiagaColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Pilih kategori kejadian untuk mengirim formulir & bukti foto.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _quickReportCategories.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.05,
+              ),
+              itemBuilder: (context, idx) {
+                final cat = _quickReportCategories[idx];
+                final col = cat['color'] as Color;
+                return Material(
+                  color: SiagaColors.bgSurface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: col.withValues(alpha: 0.28)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ReportFormScreen(
+                            category: cat['id'] as String,
+                            initialIsAnonymous: _isAnonymous,
+                          ),
+                        ),
+                      ).then((_) => _loadIncidents());
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: col.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(cat['icon'] as IconData, color: col, size: 20),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  cat['label'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: SiagaColors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  cat['subtitle'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 10.5,
+                                    color: SiagaColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+
+            const SizedBox(height: 24),
+
+            // First Aid Pocket Guide
+            Text(
+              'Panduan Pertolongan Pertama',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: SiagaColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              'Langkah aman sambil menunggu tim petugas tiba di lokasi.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ..._firstAidGuides.map((g) {
+              final accent = g['color'] as Color;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: SiagaColors.bgSurface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: const BorderSide(color: SiagaColors.borderSubtle),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Theme(
+                    data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      leading: Icon(g['icon'] as IconData, color: accent, size: 20),
+                      iconColor: SiagaColors.accentSky,
+                      collapsedIconColor: SiagaColors.textSecondary,
+                      title: Text(
+                        g['title'] as String,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: SiagaColors.textPrimary,
+                        ),
+                      ),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            g['body'] as String,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 12,
+                              color: SiagaColors.textSecondary,
+                              height: 1.55,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
           ],
         ),
       ),
     );
   }
 
-  // --- TAB 1: SOS & QUICK REPORT ---
-  Widget _buildTab1EmergencyHome() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Hint Banner
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF111827),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.bolt_rounded, color: Color(0xFFF59E0B), size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Tekan tombol SOS untuk keadaan gawat darurat kritis, atau pilih kategori laporan di bawah.',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[300]),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          // Giant Animated SOS Button
-          Center(
-            child: Column(
-              children: [
-                AnimatedBuilder(
-                  animation: _pulseAnimation,
-                  builder: (context, child) {
-                    return Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 220 * _pulseAnimation.value,
-                          height: 220 * _pulseAnimation.value,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                          ),
-                        ),
-                        Container(
-                          width: 192 * _pulseAnimation.value,
-                          height: 192 * _pulseAnimation.value,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFFEF4444).withValues(alpha: 0.22),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: _showEmergencyCountdown,
-                          child: Container(
-                            width: 168,
-                            height: 168,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const RadialGradient(
-                                colors: [Color(0xFFEF4444), Color(0xFFDC2626), Color(0xFF991B1B)],
-                                stops: [0.2, 0.72, 1.0],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFFEF4444).withValues(alpha: 0.45),
-                                  blurRadius: 28,
-                                  spreadRadius: 3,
-                                ),
-                              ],
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                width: 3.5,
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.warning_amber_rounded,
-                                    color: Colors.white, size: 36),
-                                Text(
-                                  'SOS',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    letterSpacing: 2.5,
-                                  ),
-                                ),
-                                Text(
-                                  '1-KLIK DARURAT',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Dilengkapi Safety Abort 3 Detik • Terhubung ke 7 Pos Siaga',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[400],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          // Anonymous UU PDP Mode Switch Card
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: const Color(0xFF111827),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: _isAnonymous
-                    ? const Color(0xFF10B981).withValues(alpha: 0.45)
-                    : Colors.white.withValues(alpha: 0.1),
-                width: 1.3,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: _isAnonymous
-                        ? const Color(0xFF10B981).withValues(alpha: 0.16)
-                        : Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    _isAnonymous ? Icons.verified_user_rounded : Icons.person_rounded,
-                    color: _isAnonymous ? const Color(0xFF10B981) : Colors.grey[400],
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Mode Pelapor Anonim',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: _isAnonymous
-                                  ? const Color(0xFF10B981).withValues(alpha: 0.2)
-                                  : Colors.grey.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              _isAnonymous ? 'SHA-256 AKTIF' : 'MATI',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
-                                color: _isAnonymous ? const Color(0xFF34D399) : Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _isAnonymous
-                            ? 'Identitas disamarkan otomatis sesuai UU No. 27/2022 PDP.'
-                            : 'Nama & kontak disertakan untuk koordinasi petugas.',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 11, color: Colors.grey[400]),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: _isAnonymous,
-                  activeThumbColor: const Color(0xFF10B981),
-                  onChanged: (val) => setState(() => _isAnonymous = val),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          // Quick Non-SOS Category Grid
-          Text(
-            'Pelaporan Insiden Terarah (Formulir Lengkap)',
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _quickReportCategories.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.15,
-            ),
-            itemBuilder: (context, idx) {
-              final cat = _quickReportCategories[idx];
-              final col = cat['color'] as Color;
-              return InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ReportFormScreen(
-                        category: cat['id'] as String,
-                        initialIsAnonymous: _isAnonymous,
-                      ),
-                    ),
-                  ).then((_) => _loadIncidents());
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF111827),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: col.withValues(alpha: 0.3)),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(cat['icon'] as IconData, color: col, size: 26),
-                      const SizedBox(height: 6),
-                      Text(
-                        cat['label'] as String,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 22),
-
-          // First Aid Pocket Guide (Golden Hour P3K)
-          Text(
-            'Panduan Pertolongan Pertama (Sambil Menunggu Tim)',
-            style: GoogleFonts.plusJakartaSans(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ..._firstAidGuides.map((g) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Material(
-                color: const Color(0xFF111827),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ExpansionTile(
-                  iconColor: const Color(0xFF38BDF8),
-                  collapsedIconColor: Colors.grey,
-                  title: Text(
-                    g['title']!,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                      color: Colors.white,
-                    ),
-                  ),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  children: [
-                    Text(
-                      g['body']!,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        color: Colors.grey[300],
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  // --- TAB 2: NEARBY SAFETY RADAR & +1 WITNESS ---
+  // --- TAB 2: NEARBY SAFETY RADAR (STATIC, CLEAN TELEMETRY) ---
   Widget _buildTab2NearbyRadar() {
     final activeList = _incidents
         .where((i) => i.status != 'resolved' && i.status != 'rejected')
@@ -806,21 +1062,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
     return RefreshIndicator(
       onRefresh: _loadIncidents,
-      color: const Color(0xFFEF4444),
+      color: SiagaColors.accentRed,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Visual Tactical Radar Box
+            // Static Tactical Radar Box
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFF111827),
+                color: SiagaColors.bgSurface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.3)),
+                border: Border.all(color: SiagaColors.accentSky.withValues(alpha: 0.25)),
               ),
               child: Column(
                 children: [
@@ -829,93 +1085,103 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.radar_rounded, color: Color(0xFF38BDF8), size: 20),
+                          const Icon(Icons.radar_rounded, color: SiagaColors.accentSky, size: 20),
                           const SizedBox(width: 8),
                           Text(
                             'Radar Kewaspadaan Sekitar',
                             style: GoogleFonts.plusJakartaSans(
                               fontWeight: FontWeight.w800,
                               fontSize: 14,
-                              color: Colors.white,
+                              color: SiagaColors.textPrimary,
                             ),
                           ),
                         ],
                       ),
-                      Text(
-                        '${activeList.length} Aktif',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          color: const Color(0xFFF59E0B),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: SiagaColors.accentAmber.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '${activeList.length} Aktif',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                            color: SiagaColors.accentAmber,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   SizedBox(
-                    height: 165,
+                    height: 180,
                     width: double.infinity,
-                    child: AnimatedBuilder(
-                      animation: _pulseController,
-                      builder: (context, _) {
-                        return CustomPaint(
-                          painter: _CitizenRadarPainter(
-                            sweepProgress: _pulseController.value,
-                            incidents: activeList,
-                            myLat: _myLat,
-                            myLng: _myLng,
-                          ),
-                        );
-                      },
+                    child: CustomPaint(
+                      painter: _CitizenRadarPainter(
+                        incidents: activeList,
+                        myLat: _myLat,
+                        myLng: _myLng,
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildLegendDot(SiagaColors.accentGreen, 'Posisi Anda'),
+                      const SizedBox(width: 14),
+                      _buildLegendDot(SiagaColors.accentRed, 'SOS Kritis'),
+                      const SizedBox(width: 14),
+                      _buildLegendDot(SiagaColors.accentAmber, 'Insiden Aktif'),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Titik Anda: ${_myLat.toStringAsFixed(4)}, ${_myLng.toStringAsFixed(4)} • Radius Pantau Kota',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 11, color: Colors.grey[400]),
+                    'Titik: ${_myLat.toStringAsFixed(4)}, ${_myLng.toStringAsFixed(4)} · Radius 4 km',
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 10.5,
+                      color: SiagaColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
 
             Text(
-              'Peringatan Insiden Aktif Terdekat',
+              'Insiden Aktif Terdekat',
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w800,
-                fontSize: 14.5,
-                color: Colors.white,
+                fontSize: 15,
+                color: SiagaColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 3),
             Text(
-              'Bantu validasi kebenaran insiden di sekitar Anda dengan tombol "+1 Saya Melihat" (Smart Clustering < 150m).',
-              style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
+              'Konfirmasi dengan "+1 Saya Melihat" untuk membantu validasi laporan di sekitar Anda.',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 12),
 
-            if (activeList.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(28),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 42),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Lingkungan Sekitar Kondusif',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
+            if (_isLoading && _incidents.isEmpty)
+              _buildStateCard(
+                child: const CircularProgressIndicator(color: SiagaColors.accentRed),
+                title: 'Memuat data insiden sekitar...',
+                subtitle: 'Menghubungkan ke server Command Center.',
+              )
+            else if (_loadError != null && _incidents.isEmpty)
+              _buildErrorCard(_loadError!)
+            else if (activeList.isEmpty)
+              _buildStateCard(
+                child: const Icon(Icons.verified_rounded, color: SiagaColors.accentGreen, size: 38),
+                title: 'Lingkungan Sekitar Kondusif',
+                subtitle: 'Belum ada laporan insiden aktif di sekitar lokasi Anda.',
               )
             else
               ListView.separated(
@@ -929,12 +1195,12 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   return Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF111827),
+                      color: SiagaColors.bgSurface,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: inc.isSOS
-                            ? const Color(0xFFEF4444).withValues(alpha: 0.45)
-                            : Colors.white.withValues(alpha: 0.08),
+                            ? SiagaColors.accentRed.withValues(alpha: 0.42)
+                            : SiagaColors.borderSubtle,
                       ),
                     ),
                     child: Column(
@@ -943,37 +1209,61 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '${inc.categoryLabel} • ± ${dist.toStringAsFixed(1)} km',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF38BDF8),
+                            Expanded(
+                              child: Text(
+                                '${inc.categoryLabel} · ${dist.toStringAsFixed(1)} km',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.jetBrainsMono(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: SiagaColors.accentSky,
+                                ),
                               ),
                             ),
-                            Text(
-                              '${inc.witnessCount} Saksi',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFFFBBF24),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: SiagaColors.accentAmber.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${inc.witnessCount} Saksi',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: SiagaColors.accentAmber,
+                                ),
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 7),
                         Text(
                           inc.title,
                           style: GoogleFonts.plusJakartaSans(
                             fontWeight: FontWeight.w800,
                             fontSize: 14,
-                            color: Colors.white,
+                            color: SiagaColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          inc.locationName,
-                          style: GoogleFonts.plusJakartaSans(fontSize: 11.5, color: Colors.grey[400]),
+                        Row(
+                          children: [
+                            const Icon(Icons.place_outlined,
+                                size: 14, color: SiagaColors.textSecondary),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                inc.locationName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  color: SiagaColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -981,20 +1271,24 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             Expanded(
                               child: OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(color: Color(0xFFF59E0B)),
+                                  minimumSize: const Size(0, 44),
+                                  side: const BorderSide(color: SiagaColors.accentAmber),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
                                 ),
                                 onPressed: () => _handleConfirmWitness(inc),
-                                icon: const Icon(Icons.group_add_rounded,
-                                    size: 16, color: Color(0xFFFBBF24)),
+                                icon: const Icon(
+                                  Icons.group_add_rounded,
+                                  size: 16,
+                                  color: SiagaColors.accentAmber,
+                                ),
                                 label: Text(
                                   '+1 Saya Melihat',
                                   style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFFFBBF24),
+                                    color: SiagaColors.accentAmber,
                                   ),
                                 ),
                               ),
@@ -1002,9 +1296,11 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                             const SizedBox(width: 8),
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1E293B),
+                                minimumSize: const Size(82, 44),
+                                backgroundColor: SiagaColors.bgElevated,
+                                foregroundColor: SiagaColors.textPrimary,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
                               onPressed: () {
@@ -1018,9 +1314,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                               child: Text(
                                 'Detail',
                                 style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
-                                  color: Colors.white,
                                 ),
                               ),
                             ),
@@ -1051,9 +1346,9 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
     return RefreshIndicator(
       onRefresh: _loadIncidents,
-      color: const Color(0xFFEF4444),
+      color: SiagaColors.accentRed,
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1065,138 +1360,331 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   style: GoogleFonts.plusJakartaSans(
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
-                    color: Colors.white,
+                    color: SiagaColors.textPrimary,
                   ),
                 ),
                 IconButton(
-                  onPressed: () => _loadIncidents(),
-                  icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+                  tooltip: 'Segarkan riwayat',
+                  onPressed: _isLoading ? null : () => _loadIncidents(),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  icon: const Icon(Icons.refresh_rounded, color: SiagaColors.textSecondary),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                _buildFilterChip('all', 'Semua (${_incidents.length})'),
-                const SizedBox(width: 8),
-                _buildFilterChip('active', 'Sedang Ditangani'),
-                const SizedBox(width: 8),
-                _buildFilterChip('resolved', 'Selesai'),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildFilterChip('all', 'Semua (${_incidents.length})'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('active', 'Aktif'),
+                  const SizedBox(width: 8),
+                  _buildFilterChip('resolved', 'Selesai'),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFFEF4444)))
-                  : filtered.isEmpty
-                      ? Center(
-                          child: Text(
-                            'Belum ada data laporan pada filter ini.',
-                            style: GoogleFonts.plusJakartaSans(color: Colors.grey[400]),
-                          ),
-                        )
-                      : ListView.separated(
-                          itemCount: filtered.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (context, index) {
-                            final inc = filtered[index];
-                            final isDone = inc.status == 'resolved';
-                            return InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => IncidentDetailScreen(incident: inc),
-                                  ),
-                                ).then((_) => _loadIncidents(silent: true));
-                              },
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF111827),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isDone
-                                        ? const Color(0xFF10B981).withValues(alpha: 0.35)
-                                        : inc.isSOS
-                                            ? const Color(0xFFEF4444).withValues(alpha: 0.45)
-                                            : Colors.white.withValues(alpha: 0.08),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(10),
-                                      decoration: BoxDecoration(
-                                        color: (isDone
-                                                ? const Color(0xFF10B981)
-                                                : inc.isSOS
-                                                    ? const Color(0xFFEF4444)
-                                                    : const Color(0xFF3B82F6))
-                                            .withValues(alpha: 0.18),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Icon(
-                                        isDone
-                                            ? Icons.task_alt_rounded
-                                            : inc.isSOS
-                                                ? Icons.sos_rounded
-                                                : Icons.assignment_late_rounded,
-                                        color: isDone
-                                            ? const Color(0xFF10B981)
-                                            : inc.isSOS
-                                                ? const Color(0xFFEF4444)
-                                                : const Color(0xFF60A5FA),
-                                        size: 22,
-                                      ),
+              child: _isLoading && _incidents.isEmpty
+                  ? _buildStateCard(
+                      child: const CircularProgressIndicator(color: SiagaColors.accentRed),
+                      title: 'Memuat riwayat laporan...',
+                      subtitle: 'Menyelaraskan status terbaru dengan Command Center.',
+                    )
+                  : _loadError != null && _incidents.isEmpty
+                      ? _buildErrorCard(_loadError!)
+                      : filtered.isEmpty
+                          ? _buildStateCard(
+                              child: const Icon(
+                                Icons.inbox_outlined,
+                                color: SiagaColors.textSecondary,
+                                size: 36,
+                              ),
+                              title: 'Belum Ada Laporan',
+                              subtitle: 'Tidak ada laporan pada filter yang dipilih.',
+                            )
+                          : ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final inc = filtered[index];
+                                final badge = _statusBadgeInfo(inc);
+                                return Material(
+                                  color: SiagaColors.bgSurface,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(
+                                      color: inc.status == 'resolved'
+                                          ? SiagaColors.accentGreen.withValues(alpha: 0.32)
+                                          : inc.isSOS
+                                              ? SiagaColors.accentRed.withValues(alpha: 0.42)
+                                              : SiagaColors.borderSubtle,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => IncidentDetailScreen(incident: inc),
+                                        ),
+                                      ).then((_) => _loadIncidents(silent: true));
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(14),
+                                      child: Row(
                                         children: [
-                                          Text(
-                                            '#${inc.id} • ${inc.categoryLabel}',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w800,
-                                              color: const Color(0xFFFBBF24),
+                                          Container(
+                                            width: 42,
+                                            height: 42,
+                                            decoration: BoxDecoration(
+                                              color: (badge['color'] as Color).withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: Icon(
+                                              badge['icon'] as IconData,
+                                              color: badge['color'] as Color,
+                                              size: 21,
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            inc.title,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13.5,
-                                              color: Colors.white,
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Text(
+                                                      '#${inc.id}',
+                                                      style: GoogleFonts.jetBrainsMono(
+                                                        fontSize: 11,
+                                                        fontWeight: FontWeight.w700,
+                                                        color: SiagaColors.accentSky,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    Container(
+                                                      padding: const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
+                                                      decoration: BoxDecoration(
+                                                        color: (badge['color'] as Color)
+                                                            .withValues(alpha: 0.16),
+                                                        borderRadius: BorderRadius.circular(5),
+                                                      ),
+                                                      child: Text(
+                                                        badge['label'] as String,
+                                                        style: GoogleFonts.plusJakartaSans(
+                                                          fontSize: 9.5,
+                                                          fontWeight: FontWeight.w800,
+                                                          color: badge['color'] as Color,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  inc.title,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontWeight: FontWeight.w800,
+                                                    fontSize: 13.5,
+                                                    color: SiagaColors.textPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  inc.assignedUnit.isNotEmpty
+                                                      ? 'Unit: ${inc.assignedUnit}'
+                                                      : inc.locationName,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: GoogleFonts.plusJakartaSans(
+                                                    fontSize: 11.5,
+                                                    color: SiagaColors.textSecondary,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            inc.assignedUnit.isNotEmpty
-                                                ? 'Unit: ${inc.assignedUnit}'
-                                                : 'Status: ${inc.status.toUpperCase()}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 11,
-                                              color: Colors.grey[400],
-                                            ),
+                                          const Icon(
+                                            Icons.chevron_right_rounded,
+                                            color: SiagaColors.textSecondary,
                                           ),
                                         ],
                                       ),
                                     ),
-                                    const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
+                                  ),
+                                );
+                              },
+                            ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Map<String, dynamic> _statusBadgeInfo(Incident inc) {
+    if (inc.status == 'resolved') {
+      return {
+        'label': 'Selesai',
+        'color': SiagaColors.accentGreen,
+        'icon': Icons.task_alt_rounded,
+      };
+    }
+    if (inc.status == 'rejected') {
+      return {
+        'label': 'Ditolak',
+        'color': SiagaColors.textSecondary,
+        'icon': Icons.block_rounded,
+      };
+    }
+    if (inc.officerStatus == 'on_scene') {
+      return {
+        'label': 'Di TKP',
+        'color': SiagaColors.accentAmber,
+        'icon': Icons.engineering_rounded,
+      };
+    }
+    if (inc.status == 'responding' || inc.officerStatus == 'en_route') {
+      return {
+        'label': 'Unit Meluncur',
+        'color': SiagaColors.accentSky,
+        'icon': Icons.local_shipping_rounded,
+      };
+    }
+    if (inc.status == 'verified') {
+      return {
+        'label': 'Terverifikasi',
+        'color': SiagaColors.accentBlue,
+        'icon': Icons.verified_rounded,
+      };
+    }
+    return {
+      'label': 'Menunggu',
+      'color': inc.isSOS ? SiagaColors.accentRed : SiagaColors.accentAmber,
+      'icon': inc.isSOS ? Icons.sos_rounded : Icons.schedule_rounded,
+    };
+  }
+
+  Widget _buildLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: SiagaColors.textSecondary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStateCard({
+    required Widget child,
+    required String title,
+    required String subtitle,
+  }) {
+    return Center(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: SiagaColors.bgSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: SiagaColors.borderSubtle),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            child,
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: SiagaColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorCard(String message) {
+    return Center(
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: SiagaColors.bgSurface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: SiagaColors.accentRed.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.cloud_off_rounded, color: SiagaColors.accentRed, size: 36),
+            const SizedBox(height: 10),
+            Text(
+              'Koneksi Server Terputus',
+              style: GoogleFonts.plusJakartaSans(
+                fontWeight: FontWeight.w800,
+                fontSize: 14,
+                color: SiagaColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 12,
+                color: SiagaColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: SiagaColors.accentRed,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(128, 44),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _loadIncidents(),
+              icon: const Icon(Icons.refresh_rounded, size: 17),
+              label: Text(
+                'Coba Lagi',
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12.5),
+              ),
             ),
           ],
         ),
@@ -1206,24 +1694,28 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Widget _buildFilterChip(String key, String label) {
     final selected = _historyFilter == key;
-    return InkWell(
-      onTap: () => setState(() => _historyFilter = key),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? const Color(0xFFEF4444) : const Color(0xFF111827),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected ? const Color(0xFFEF4444) : Colors.white.withValues(alpha: 0.1),
-          ),
+    return Material(
+      color: selected ? SiagaColors.accentRed : SiagaColors.bgSurface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(
+          color: selected ? SiagaColors.accentRed : SiagaColors.borderSubtle,
         ),
-        child: Text(
-          label,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : Colors.grey[400],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _historyFilter = key),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : SiagaColors.textSecondary,
+            ),
           ),
         ),
       ),
@@ -1231,14 +1723,13 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   }
 }
 
+/// Static tactical radar visualization (no continuous sweep motion).
 class _CitizenRadarPainter extends CustomPainter {
-  final double sweepProgress;
   final List<Incident> incidents;
   final double myLat;
   final double myLng;
 
   _CitizenRadarPainter({
-    required this.sweepProgress,
     required this.incidents,
     required this.myLat,
     required this.myLng,
@@ -1247,10 +1738,15 @@ class _CitizenRadarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final maxR = min(size.width, size.height) / 2 - 6;
+    final maxR = min(size.width, size.height) / 2 - 8;
+
+    final fillPaint = Paint()
+      ..color = SiagaColors.bgPrimary.withValues(alpha: 0.72)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(center, maxR, fillPaint);
 
     final ringPaint = Paint()
-      ..color = const Color(0xFF38BDF8).withValues(alpha: 0.22)
+      ..color = SiagaColors.accentSky.withValues(alpha: 0.22)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
@@ -1269,45 +1765,70 @@ class _CitizenRadarPainter extends CustomPainter {
       ringPaint,
     );
 
-    // Sweep glow
-    final sweepAngle = sweepProgress * 2 * pi;
-    final sweepPaint = Paint()
-      ..color = const Color(0xFF38BDF8).withValues(alpha: 0.14)
-      ..style = PaintingStyle.fill;
+    // Subtle static sector tint for radar orientation
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: maxR),
-      sweepAngle,
-      0.65,
+      -pi / 2,
+      pi / 3,
       true,
-      sweepPaint,
+      Paint()
+        ..color = SiagaColors.accentSky.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill,
     );
 
-    // Center user dot
-    final mePaint = Paint()..color = const Color(0xFF10B981);
-    canvas.drawCircle(center, 5, mePaint);
+    // Range labels
+    _drawLabel(canvas, '1 km', Offset(center.dx + maxR * 0.33 + 3, center.dy - 12));
+    _drawLabel(canvas, '4 km', Offset(center.dx + maxR - 26, center.dy - 12));
 
     // Plot nearby incidents relative to user
     for (final inc in incidents.take(8)) {
       final dxKm = (inc.lng - myLng) * 111.0;
       final dyKm = -(inc.lat - myLat) * 111.0;
-      final scale = maxR / 4.0; // 4 km radar view
+      final scale = maxR / 4.0;
       final px = (center.dx + dxKm * scale).clamp(center.dx - maxR + 8, center.dx + maxR - 8);
       final py = (center.dy + dyKm * scale).clamp(center.dy - maxR + 8, center.dy + maxR - 8);
 
-      final blipColor = inc.isSOS ? const Color(0xFFEF4444) : const Color(0xFFF59E0B);
+      final blipColor = inc.isSOS ? SiagaColors.accentRed : SiagaColors.accentAmber;
       canvas.drawCircle(
         Offset(px, py),
-        8,
-        Paint()..color = blipColor.withValues(alpha: 0.28),
+        7.5,
+        Paint()..color = blipColor.withValues(alpha: 0.24),
       );
       canvas.drawCircle(
         Offset(px, py),
-        4.2,
+        4.0,
         Paint()..color = blipColor,
       );
     }
+
+    // Center user dot
+    canvas.drawCircle(
+      center,
+      8.5,
+      Paint()..color = SiagaColors.accentGreen.withValues(alpha: 0.22),
+    );
+    canvas.drawCircle(center, 4.5, Paint()..color = SiagaColors.accentGreen);
+  }
+
+  void _drawLabel(Canvas canvas, String text, Offset offset) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: SiagaColors.textSecondary.withValues(alpha: 0.78),
+          fontSize: 9,
+          fontFamily: 'monospace',
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, offset);
   }
 
   @override
-  bool shouldRepaint(covariant _CitizenRadarPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _CitizenRadarPainter oldDelegate) {
+    return oldDelegate.incidents.length != incidents.length ||
+        oldDelegate.myLat != myLat ||
+        oldDelegate.myLng != myLng;
+  }
 }

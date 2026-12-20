@@ -104,7 +104,7 @@ class _SOSCountdownScreenState extends State<SOSCountdownScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
+      backgroundColor: const Color(0xFF060913),
       body: SafeArea(
         child: Container(
           width: double.infinity,

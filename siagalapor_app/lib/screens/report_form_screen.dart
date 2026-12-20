@@ -153,7 +153,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
         context: context,
         barrierDismissible: false,
         builder: (ctx) => AlertDialog(
-          backgroundColor: const Color(0xFF111827),
+          backgroundColor: const Color(0xFF0F172A),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
@@ -224,9 +224,9 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
+      backgroundColor: const Color(0xFF060913),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF111827),
+        backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
         title: Text(
           'Formulir Pelaporan Terarah',
@@ -249,23 +249,23 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _selectedCategory,
-                    dropdownColor: const Color(0xFF111827),
+                    dropdownColor: const Color(0xFF0F172A),
                     isExpanded: true,
                     style: GoogleFonts.plusJakartaSans(color: Colors.white, fontSize: 13.5),
                     items: const [
-                      DropdownMenuItem(value: 'accident', child: Text('🚗 Kecelakaan Lalu Lintas')),
-                      DropdownMenuItem(value: 'fire', child: Text('🔥 Kebakaran')),
-                      DropdownMenuItem(value: 'medical', child: Text('🚑 Medis & Ambulans')),
-                      DropdownMenuItem(value: 'crime', child: Text('🛡️ Tindak Kriminalitas')),
-                      DropdownMenuItem(value: 'disaster', child: Text('🌪️ Bencana Alam / Banjir / Pohon')),
-                      DropdownMenuItem(value: 'suspicious', child: Text('🕵️ Aktivitas Mencurigakan')),
+                      DropdownMenuItem(value: 'accident', child: Text('Kecelakaan Lalu Lintas')),
+                      DropdownMenuItem(value: 'fire', child: Text('Kebakaran')),
+                      DropdownMenuItem(value: 'medical', child: Text('Medis & Ambulans')),
+                      DropdownMenuItem(value: 'crime', child: Text('Tindak Kriminalitas')),
+                      DropdownMenuItem(value: 'disaster', child: Text('Bencana Alam / Banjir / Pohon')),
+                      DropdownMenuItem(value: 'suspicious', child: Text('Aktivitas Mencurigakan')),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedCategory = val);
@@ -331,7 +331,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                           )
                         : const Icon(Icons.my_location_rounded, color: Color(0xFF38BDF8)),
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF111827),
+                      backgroundColor: const Color(0xFF0F172A),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
                         side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -349,7 +349,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                 ),
@@ -453,7 +453,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: _isAnonymous
@@ -579,7 +579,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
           padding: const EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.22) : const Color(0xFF111827),
+            color: selected ? color.withValues(alpha: 0.22) : const Color(0xFF0F172A),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: selected ? color : Colors.white.withValues(alpha: 0.1),
@@ -604,7 +604,7 @@ class _ReportFormScreenState extends State<ReportFormScreen> {
       hintText: hint,
       hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12.5),
       filled: true,
-      fillColor: const Color(0xFF111827),
+      fillColor: const Color(0xFF0F172A),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),

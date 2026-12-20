@@ -24,6 +24,7 @@ class ApiService {
   static String? _customEndpoint;
   static String? _resolvedEndpoint;
   static bool _prefsLoaded = false;
+  static String? lastError;
 
   static String normalizeEndpoint(String raw) {
     var trimmed = raw.trim().replaceAll(RegExp(r'/+$'), '');
@@ -133,6 +134,7 @@ class ApiService {
           final Map<String, dynamic> body = jsonDecode(response.body);
           if (body['success'] == true && body['data'] != null) {
             _resolvedEndpoint = url;
+            lastError = null;
             final List<dynamic> list = body['data'];
             return list.map((item) => Incident.fromJson(item)).toList();
           }
@@ -141,6 +143,7 @@ class ApiService {
         debugPrint('API fetch attempt failed ($url): $e');
       }
     }
+    lastError = 'Tidak dapat terhubung ke server Command Center. Periksa koneksi internet Anda.';
     return [];
   }
 

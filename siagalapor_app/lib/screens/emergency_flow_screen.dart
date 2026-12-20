@@ -253,9 +253,9 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
+      backgroundColor: const Color(0xFF060913),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF111827),
+        backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
         leading: _currentStep == 3
             ? const SizedBox()
@@ -326,7 +326,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF111827),
+              color: const Color(0xFF0F172A),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: const Color(0xFFEF4444).withValues(alpha: 0.35)),
             ),
@@ -422,7 +422,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF111827),
+                    color: const Color(0xFF0F172A),
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: col.withValues(alpha: 0.35), width: 1.4),
                   ),
@@ -482,7 +482,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF111827),
+              color: const Color(0xFF0F172A),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _categoryColor.withValues(alpha: 0.5)),
             ),
@@ -612,7 +612,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFF111827),
+                color: const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
               ),
@@ -713,7 +713,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
               hintText: 'Tulis kondisi singkat di TKP...',
               hintStyle: GoogleFonts.plusJakartaSans(color: Colors.grey[500], fontSize: 12),
               filled: true,
-              fillColor: const Color(0xFF111827),
+              fillColor: const Color(0xFF0F172A),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
@@ -731,7 +731,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF111827),
+              color: const Color(0xFF0F172A),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
             ),
@@ -893,7 +893,7 @@ class _EmergencyFlowScreenState extends State<EmergencyFlowScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                 ),

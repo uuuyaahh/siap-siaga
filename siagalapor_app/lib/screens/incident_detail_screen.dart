@@ -54,9 +54,9 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
     final isEnRoute = _inc.officerStatus == 'en_route';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0F19),
+      backgroundColor: const Color(0xFF060913),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF111827),
+        backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
         title: Text(
           'Pelacakan Tiket #${_inc.id}',
@@ -94,7 +94,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isResolved
@@ -272,7 +272,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
+                  color: const Color(0xFF0F172A),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
@@ -345,7 +345,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(
                       height: 110,
-                      color: const Color(0xFF111827),
+                      color: const Color(0xFF0F172A),
                       alignment: Alignment.center,
                       child: const Icon(Icons.broken_image_outlined, color: Colors.grey),
                     ),
