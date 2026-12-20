@@ -19,30 +19,43 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.47.6'
           cache: true
 
       - name: Build SiagaLapor Warga APK
+        shell: bash
         run: |
+          set -o pipefail
           cd siagalapor_app
           flutter pub get
-          flutter build apk --release --dart-define=SIAGA_API_ENDPOINT=https://siap-siaga-ten.vercel.app/api/incidents.php
+          if ! flutter build apk --release --dart-define=SIAGA_API_ENDPOINT=https://siap-siaga-ten.vercel.app/api/incidents.php 2>&1 | tee build.log; then
+            ERR=$(grep -v '^[[:space:]]*$' build.log | tail -n 35 | tr '\r\n' ' ')
+            echo "::error title=SiagaLapor Warga Build Error::${ERR:0:3500}"
+            exit 1
+          fi
           cp build/app/outputs/flutter-apk/app-release.apk ../SiagaLapor-Warga.apk
 
       - name: Build SiagaLapor Petugas APK
+        shell: bash
         run: |
+          set -o pipefail
           cd siagalapor_officer
           flutter pub get
-          flutter build apk --release --dart-define=SIAGA_API_BASE_URL=https://siap-siaga-ten.vercel.app/api
+          if ! flutter build apk --release --dart-define=SIAGA_API_BASE_URL=https://siap-siaga-ten.vercel.app/api 2>&1 | tee build.log; then
+            ERR=$(grep -v '^[[:space:]]*$' build.log | tail -n 35 | tr '\r\n' ' ')
+            echo "::error title=SiagaLapor Petugas Build Error::${ERR:0:3500}"
+            exit 1
+          fi
           cp build/app/outputs/flutter-apk/app-release.apk ../SiagaLapor-Petugas.apk
 
       - name: Upload APK artifacts
