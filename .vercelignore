@@ -1,10 +1,11 @@
-api/*.php
-api/uploads/
 siagalapor_app/
 siagalapor_officer/
 test/
+legacy_php/
+assets/
 *.pdf
 *.docx
+*.xlsx
 *.pptx
 *.py
 *.md

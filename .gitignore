@@ -67,3 +67,24 @@ api/uploads/*
 **/macos/Pods/
 **/windows/flutter/ephemeral/
 **/linux/flutter/ephemeral/
+
+# Local Capstone Documents, Slides, Helper Scripts & Legacy PHP
+~$*
+/*.pdf
+/*.docx
+/*.doc
+/*.xlsx
+/*.xls
+/*.pptx
+/*.ppt
+/LAPORAN_AKHIR.md
+/Laporan_Akhir_Siap_Siaga.html
+/presentasi*.html
+/presentasi*.md
+/naskah_presentasi*
+/tanya_jawab_presentasi*
+/generate_pdf.py
+/split_mobile_slides.py
+/generate_icons.js
+/assets/
+/legacy_php/
