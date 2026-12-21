@@ -42,20 +42,22 @@ const AppState = {
 };
 
 const DISPATCH_UNIT_OPTIONS = [
-  { code: 'POS-EMS-01', value: '[POS-EMS-01] Markas Ambulans PMI Kota', label: '🚑 [POS-EMS-01] Ambulans PMI Kota' },
+  { code: 'POS-EMS-01', value: '[POS-EMS-01] Markas PMI & PSC 119 Kota Lhokseumawe', label: '🚑 [POS-EMS-01] PMI & PSC 119 Kota' },
   { code: 'POS-EMS-02', value: '[POS-EMS-02] Posko IGD RSUD Cut Meutia', label: '🏥 [POS-EMS-02] IGD RSUD Cut Meutia' },
-  { code: 'POS-DK-01', value: '[POS-DK-01] Pos Damkar Sektor Kota', label: '🚒 [POS-DK-01] Damkar Banda Sakti' },
-  { code: 'POS-DK-02', value: '[POS-DK-02] Pos Damkar Sektor Muara Satu', label: '🚒 [POS-DK-02] Damkar Muara Satu' },
+  { code: 'POS-EMS-03', value: '[POS-EMS-03] Posko IGD RS Arun Lhokseumawe', label: '🏥 [POS-EMS-03] IGD RS Arun Muara Satu' },
+  { code: 'POS-DK-01', value: '[POS-DK-01] Pos Damkar Sektor Kota (Banda Sakti)', label: '🚒 [POS-DK-01] Damkar Sektor Kota' },
+  { code: 'POS-DK-02', value: '[POS-DK-02] Pos Damkar Induk Alue Awe (Muara Dua)', label: '🚒 [POS-DK-02] Damkar Induk Alue Awe' },
+  { code: 'POLRES-01', value: '[POLRES-01] SPKT Polres Lhokseumawe (Patroli Presisi)', label: '🚓 [POLRES-01] SPKT Polres Lhokseumawe' },
   { code: 'POLSEK-01', value: '[POLSEK-01] Polsek Banda Sakti', label: '🚓 [POLSEK-01] Polsek Banda Sakti' },
   { code: 'POLSEK-02', value: '[POLSEK-02] Polsek Muara Satu', label: '🚓 [POLSEK-02] Polsek Muara Satu' },
-  { code: 'POSKO-BPBD', value: '[POSKO-BPBD] Posko Induk TRC BPBD', label: '🛡️ [POSKO-BPBD] TRC Bencana BPBD' }
+  { code: 'POSKO-BPBD', value: '[POSKO-BPBD] Posko Induk TRC BPBD Kota Lhokseumawe', label: '🛡️ [POSKO-BPBD] TRC BPBD Kota' }
 ];
 
 function getDefaultDispatchUnitForCategory(category) {
-  if (category === 'fire') return '[POS-DK-01] Pos Damkar Sektor Kota';
-  if (category === 'crime' || category === 'suspicious') return '[POLSEK-01] Polsek Banda Sakti';
-  if (category === 'disaster') return '[POSKO-BPBD] Posko Induk TRC BPBD';
-  return '[POS-EMS-01] Markas Ambulans PMI Kota';
+  if (category === 'fire') return '[POS-DK-01] Pos Damkar Sektor Kota (Banda Sakti)';
+  if (category === 'crime' || category === 'suspicious') return '[POLRES-01] SPKT Polres Lhokseumawe (Patroli Presisi)';
+  if (category === 'disaster') return '[POSKO-BPBD] Posko Induk TRC BPBD Kota Lhokseumawe';
+  return '[POS-EMS-01] Markas PMI & PSC 119 Kota Lhokseumawe';
 }
 
 function getSelectedDispatchUnit(inc) {
@@ -124,9 +126,9 @@ const STATIONS = [
     code: 'POS-DK-01',
     name: 'Pos Damkar Sektor Kota (Banda Sakti)',
     agency: 'fire',
-    lat: 5.1785,
-    lng: 97.1440,
-    address: 'Jl. Merdeka No. 10, Banda Sakti',
+    lat: 5.1782,
+    lng: 97.1445,
+    address: 'Jl. T. Hamzah Bendahara, Kuta Blang, Banda Sakti, Lhokseumawe',
     personnelCount: 6,
     availableVehicles: ['Mobil Tangki 01', 'Rescue Van 01'],
     icon: 'fire-extinguisher',
@@ -134,25 +136,25 @@ const STATIONS = [
   },
   {
     code: 'POS-DK-02',
-    name: 'Pos Damkar Sektor Muara Satu',
+    name: 'Pos Damkar Induk Alue Awe (Muara Dua)',
     agency: 'fire',
-    lat: 5.2350,
-    lng: 97.0120,
-    address: 'Jl. Medan-Banda Aceh Km. 260',
-    personnelCount: 4,
-    availableVehicles: ['Mobil Tangki 02'],
+    lat: 5.1342,
+    lng: 97.1488,
+    address: 'Jl. Elak, Lr. Tgk. Ie Bungong, Alue Awe, Muara Dua, Lhokseumawe',
+    personnelCount: 8,
+    availableVehicles: ['Mobil Tangki 02', 'Mobil Suplai Air 03'],
     icon: 'fire-extinguisher',
     color: '#ef4444'
   },
   {
     code: 'POS-EMS-01',
-    name: 'Markas Ambulans PMI Kota',
+    name: 'Markas PMI & PSC 119 Kota Lhokseumawe',
     agency: 'medical',
-    lat: 5.1820,
-    lng: 97.1405,
-    address: 'Jl. Pase No. 4, Lhokseumawe',
-    personnelCount: 5,
-    availableVehicles: ['Ambulans Medis 01', 'Motor First Responder'],
+    lat: 5.1831,
+    lng: 97.1498,
+    address: 'Jl. Samudera, Mon Geudong, Banda Sakti, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Ambulans PMI 01', 'Motor First Responder'],
     icon: 'truck-medical',
     color: '#10b981'
   },
@@ -160,47 +162,71 @@ const STATIONS = [
     code: 'POS-EMS-02',
     name: 'Posko IGD RSUD Cut Meutia',
     agency: 'medical',
-    lat: 5.1550,
-    lng: 97.1350,
-    address: 'Jl. Banda Aceh-Medan, Buket Rata',
+    lat: 5.1222,
+    lng: 97.1564,
+    address: 'Jl. Banda Aceh-Medan Km. 6, Buket Rata, Blang Mangat, Lhokseumawe',
     personnelCount: 8,
-    availableVehicles: ['Ambulans Trauma Center 01', 'Ambulans ICU 02'],
+    availableVehicles: ['Ambulans Trauma 01', 'Ambulans ICU 02'],
     icon: 'hospital',
     color: '#10b981'
   },
   {
-    code: 'POLSEK-01',
-    name: 'Polsek Banda Sakti (Patroli Presisi)',
+    code: 'POS-EMS-03',
+    name: 'Posko IGD RS Arun Lhokseumawe',
+    agency: 'medical',
+    lat: 5.2115,
+    lng: 97.0608,
+    address: 'Jl. Plaju, Komplek PT Arun, Batuphat Timur, Muara Satu, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Ambulans Arun 01', 'Unit Evakuasi Medis'],
+    icon: 'hospital',
+    color: '#10b981'
+  },
+  {
+    code: 'POLRES-01',
+    name: 'SPKT Polres Lhokseumawe (Patroli Presisi)',
     agency: 'police',
-    lat: 5.1810,
-    lng: 97.1470,
-    address: 'Jl. Samudera No. 12, Banda Sakti',
+    lat: 5.1804,
+    lng: 97.1222,
+    address: 'Jl. Medan-Banda Aceh No. 1, Meunasah Mesjid, Muara Dua, Lhokseumawe',
+    personnelCount: 10,
+    availableVehicles: ['Patroli Sabhara 01', 'Unit Resmob 02'],
+    icon: 'shield-halved',
+    color: '#3b82f6'
+  },
+  {
+    code: 'POLSEK-01',
+    name: 'Polsek Banda Sakti',
+    agency: 'police',
+    lat: 5.1760,
+    lng: 97.1407,
+    address: 'Jl. Pase, Keude Aceh, Banda Sakti, Lhokseumawe',
     personnelCount: 8,
-    availableVehicles: ['Patroli Mobil Sabhara 01', 'Motor TRC 02'],
+    availableVehicles: ['Patroli Presisi 01', 'Motor TRC 02'],
     icon: 'shield-halved',
     color: '#3b82f6'
   },
   {
     code: 'POLSEK-02',
-    name: 'Polsek Muara Satu (Patroli Presisi)',
+    name: 'Polsek Muara Satu',
     agency: 'police',
-    lat: 5.2390,
-    lng: 97.0150,
-    address: 'Batuphat Barat, Muara Satu',
-    personnelCount: 5,
-    availableVehicles: ['Patroli Lantas 01'],
+    lat: 5.2095,
+    lng: 97.0715,
+    address: 'Jl. Medan-Banda Aceh No. 82, Blang Pulo, Muara Satu, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Patroli Lantas 01', 'Motor Samapta 02'],
     icon: 'shield-halved',
     color: '#3b82f6'
   },
   {
     code: 'POSKO-BPBD',
-    name: 'Posko Induk TRC BPBD Kota',
+    name: 'Posko Induk TRC BPBD Kota Lhokseumawe',
     agency: 'disaster',
-    lat: 5.1740,
-    lng: 97.1490,
-    address: 'Jl. T. Hamzah Bendahara',
-    personnelCount: 7,
-    availableVehicles: ['Truk Evakuasi 01', 'Perahu Karet SAR'],
+    lat: 5.1336,
+    lng: 97.1494,
+    address: 'Jl. Elak, Lr. Tgk. Ie Bungong, Alue Awe, Muara Dua, Lhokseumawe',
+    personnelCount: 8,
+    availableVehicles: ['Truk Evakuasi TRC 01', 'Perahu Karet SAR'],
     icon: 'helmet-safety',
     color: '#f59e0b'
   }

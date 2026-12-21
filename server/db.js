@@ -9,7 +9,7 @@ const seedIncidents = JSON.parse(
 
 const INCIDENT_LOCK_ID = 7312026;
 const BLOB_INCIDENTS_PREFIX = 'data/incidents';
-const BLOB_SNAPSHOT_PREFIX = 'data/incidents-';
+const BLOB_SNAPSHOT_PREFIX = 'data/incidents-v2-';
 const BLOB_LEGACY_PATH = 'data/incidents.json';
 let schemaPromise;
 
@@ -47,9 +47,16 @@ async function writeBlobIncidents(incidents) {
     const snapshots = blobs
       .filter((b) => b.pathname.startsWith(BLOB_SNAPSHOT_PREFIX) && b.pathname.endsWith('.json'))
       .sort((a, b) => b.pathname.localeCompare(a.pathname));
+    const oldSnapshots = blobs.filter(
+      (b) =>
+        b.pathname.startsWith('data/incidents-') &&
+        !b.pathname.startsWith(BLOB_SNAPSHOT_PREFIX) &&
+        b.pathname.endsWith('.json'),
+    );
     const legacy = blobs.filter((b) => b.pathname === BLOB_LEGACY_PATH);
     const urlsToDelete = [
       ...snapshots.slice(2).map((b) => b.url),
+      ...oldSnapshots.map((b) => b.url),
       ...legacy.map((b) => b.url),
     ];
     if (urlsToDelete.length > 0) {
@@ -67,7 +74,7 @@ async function readBlobIncidents() {
   const snapshots = blobs
     .filter((b) => b.pathname.startsWith(BLOB_SNAPSHOT_PREFIX) && b.pathname.endsWith('.json'))
     .sort((a, b) => b.pathname.localeCompare(a.pathname));
-  const latest = snapshots[0] ?? blobs.find((b) => b.pathname === BLOB_LEGACY_PATH);
+  const latest = snapshots[0];
 
   if (!latest) {
     const initial = structuredClone(seedIncidents);

@@ -6,77 +6,99 @@ export const stations = [
     name: 'Pos Damkar Sektor Kota (Banda Sakti)',
     agency: 'fire',
     agencyLabel: 'Pemadam Kebakaran',
-    lat: 5.1785,
-    lng: 97.144,
-    address: 'Jl. Merdeka No. 10, Banda Sakti, Lhokseumawe',
+    lat: 5.1782,
+    lng: 97.1445,
+    address: 'Jl. T. Hamzah Bendahara, Kuta Blang, Banda Sakti, Lhokseumawe',
     personnelCount: 6,
     availableVehicles: ['Mobil Tangki 01', 'Rescue Van 01'],
   },
   {
     code: 'POS-DK-02',
-    name: 'Pos Damkar Sektor Muara Satu',
+    name: 'Pos Damkar Induk Alue Awe (Muara Dua)',
     agency: 'fire',
     agencyLabel: 'Pemadam Kebakaran',
-    lat: 5.235,
-    lng: 97.012,
-    address: 'Jl. Medan-Banda Aceh Km. 260, Muara Satu',
-    personnelCount: 4,
-    availableVehicles: ['Mobil Tangki 02'],
+    lat: 5.1342,
+    lng: 97.1488,
+    address: 'Jl. Elak, Lr. Tgk. Ie Bungong, Alue Awe, Muara Dua, Lhokseumawe',
+    personnelCount: 8,
+    availableVehicles: ['Mobil Tangki 02', 'Mobil Suplai Air 03'],
   },
   {
     code: 'POS-EMS-01',
-    name: 'Markas Ambulans PMI Kota',
+    name: 'Markas PMI & PSC 119 Kota Lhokseumawe',
     agency: 'medical',
     agencyLabel: 'Medis & Ambulans PSC/PMI',
-    lat: 5.182,
-    lng: 97.1405,
-    address: 'Jl. Pase No. 4, Kota Lhokseumawe',
-    personnelCount: 5,
-    availableVehicles: ['Ambulans Medis 01', 'Motor First Responder'],
+    lat: 5.1831,
+    lng: 97.1498,
+    address: 'Jl. Samudera, Mon Geudong, Banda Sakti, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Ambulans PMI 01', 'Motor First Responder'],
   },
   {
     code: 'POS-EMS-02',
     name: 'Posko IGD RSUD Cut Meutia',
     agency: 'medical',
     agencyLabel: 'Medis & Trauma Center',
-    lat: 5.155,
-    lng: 97.135,
-    address: 'Jl. Banda Aceh-Medan, Buket Rata',
+    lat: 5.1222,
+    lng: 97.1564,
+    address: 'Jl. Banda Aceh-Medan Km. 6, Buket Rata, Blang Mangat, Lhokseumawe',
     personnelCount: 8,
-    availableVehicles: ['Ambulans Trauma Center 01', 'Ambulans ICU 02'],
+    availableVehicles: ['Ambulans Trauma 01', 'Ambulans ICU 02'],
+  },
+  {
+    code: 'POS-EMS-03',
+    name: 'Posko IGD RS Arun Lhokseumawe',
+    agency: 'medical',
+    agencyLabel: 'Medis & Ambulans Muara Satu',
+    lat: 5.2115,
+    lng: 97.0608,
+    address: 'Jl. Plaju, Komplek PT Arun, Batuphat Timur, Muara Satu, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Ambulans Arun 01', 'Unit Evakuasi Medis'],
+  },
+  {
+    code: 'POLRES-01',
+    name: 'SPKT Polres Lhokseumawe (Patroli Presisi)',
+    agency: 'police',
+    agencyLabel: 'Kepolisian Resor',
+    lat: 5.1804,
+    lng: 97.1222,
+    address: 'Jl. Medan-Banda Aceh No. 1, Meunasah Mesjid, Muara Dua, Lhokseumawe',
+    personnelCount: 10,
+    availableVehicles: ['Patroli Sabhara 01', 'Unit Resmob 02'],
   },
   {
     code: 'POLSEK-01',
-    name: 'Polsek Banda Sakti (Patroli Presisi)',
+    name: 'Polsek Banda Sakti',
     agency: 'police',
     agencyLabel: 'Kepolisian Sektor',
-    lat: 5.181,
-    lng: 97.147,
-    address: 'Jl. Samudera No. 12, Banda Sakti',
+    lat: 5.176,
+    lng: 97.1407,
+    address: 'Jl. Pase, Keude Aceh, Banda Sakti, Lhokseumawe',
     personnelCount: 8,
-    availableVehicles: ['Patroli Mobil Sabhara 01', 'Motor TRC 02'],
+    availableVehicles: ['Patroli Presisi 01', 'Motor TRC 02'],
   },
   {
     code: 'POLSEK-02',
-    name: 'Polsek Muara Satu (Patroli Presisi)',
+    name: 'Polsek Muara Satu',
     agency: 'police',
     agencyLabel: 'Kepolisian Sektor',
-    lat: 5.239,
-    lng: 97.015,
-    address: 'Batuphat Barat, Muara Satu',
-    personnelCount: 5,
-    availableVehicles: ['Patroli Lantas 01'],
+    lat: 5.2095,
+    lng: 97.0715,
+    address: 'Jl. Medan-Banda Aceh No. 82, Blang Pulo, Muara Satu, Lhokseumawe',
+    personnelCount: 6,
+    availableVehicles: ['Patroli Lantas 01', 'Motor Samapta 02'],
   },
   {
     code: 'POSKO-BPBD',
-    name: 'Posko Induk TRC BPBD Kota',
+    name: 'Posko Induk TRC BPBD Kota Lhokseumawe',
     agency: 'disaster',
     agencyLabel: 'Penanggulangan Bencana',
-    lat: 5.174,
-    lng: 97.149,
-    address: 'Jl. T. Hamzah Bendahara, Lhokseumawe',
-    personnelCount: 7,
-    availableVehicles: ['Truk Evakuasi 01', 'Perahu Karet SAR'],
+    lat: 5.1336,
+    lng: 97.1494,
+    address: 'Jl. Elak, Lr. Tgk. Ie Bungong, Alue Awe, Muara Dua, Lhokseumawe',
+    personnelCount: 8,
+    availableVehicles: ['Truk Evakuasi TRC 01', 'Perahu Karet SAR'],
   },
 ];
 
@@ -121,13 +143,17 @@ export function findNearestResponder(lat, lng, category) {
     disaster: 'disaster',
   }[category];
 
+  const matchingStations = preferredAgency
+    ? stations.filter((station) => station.agency === preferredAgency)
+    : stations;
+  const candidateStations = matchingStations.length > 0 ? matchingStations : stations;
+
   let best;
-  let minScore = Number.POSITIVE_INFINITY;
-  for (const station of stations) {
+  let minDistanceKm = Number.POSITIVE_INFINITY;
+  for (const station of candidateStations) {
     const distanceKm = haversineMeters(lat, lng, station.lat, station.lng) / 1000;
-    const score = preferredAgency === station.agency ? distanceKm * 0.85 : distanceKm;
-    if (score < minScore) {
-      minScore = score;
+    if (distanceKm < minDistanceKm) {
+      minDistanceKm = distanceKm;
       best = {
         code: station.code,
         name: station.name,
@@ -172,15 +198,16 @@ export function categoryLabel(category) {
 }
 
 export function sampleMediaUrl(category) {
+  const base = 'https://siap-siaga-ten.vercel.app/images/incidents';
   return (
     {
-      accident: 'https://images.unsplash.com/photo-1590556409324-aa1d726e5c3c?w=600&auto=format&fit=crop&q=80',
-      suspicious: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
-      fire: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600&auto=format&fit=crop&q=80',
-      crime: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&auto=format&fit=crop&q=80',
-      disaster: 'https://images.unsplash.com/photo-1527482797697-8795b05a13fe?w=600&auto=format&fit=crop&q=80',
-      medical: 'https://images.unsplash.com/photo-1587745416684-47953f16f02f?w=600&auto=format&fit=crop&q=80',
-    }[category] ?? 'https://images.unsplash.com/photo-1590556409324-aa1d726e5c3c?w=600&auto=format&fit=crop&q=80'
+      accident: `${base}/accident_cunda.jpg`,
+      suspicious: `${base}/suspicious_panggoi.jpg`,
+      fire: `${base}/fire_pasar_inpres.jpg`,
+      crime: `${base}/crime_terminal.jpg`,
+      disaster: `${base}/flood_pusong.jpg`,
+      medical: `${base}/medical_unimal.jpg`,
+    }[category] ?? `${base}/accident_cunda.jpg`
   );
 }
 

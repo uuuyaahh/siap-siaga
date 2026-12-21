@@ -34,9 +34,9 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
     },
     {
       'code': 'POS-DK-02',
-      'name': 'Pos Damkar Sektor Muara Satu',
+      'name': 'Pos Damkar Induk Alue Awe (Muara Dua)',
       'agency': 'fire',
-      'defaultOfficer': 'Petugas M. Ridwan',
+      'defaultOfficer': 'M. Ridwan',
       'defaultNip': '199402102019031002',
       'defaultRole': 'Petugas Pemadam Lapangan',
       'icon': Icons.local_fire_department_rounded,
@@ -44,7 +44,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
     },
     {
       'code': 'POS-EMS-01',
-      'name': 'Markas Ambulans PMI Kota',
+      'name': 'Markas PMI & PSC 119 Kota Lhokseumawe',
       'agency': 'medical',
       'defaultOfficer': 'dr. Faisal Rahman',
       'defaultNip': '199011222017041001',
@@ -63,8 +63,28 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
       'color': Color(0xFF10B981),
     },
     {
+      'code': 'POS-EMS-03',
+      'name': 'Posko IGD RS Arun Lhokseumawe',
+      'agency': 'medical',
+      'defaultOfficer': 'Ns. Reza Pahlevi, S.Kep',
+      'defaultNip': '199206152018031004',
+      'defaultRole': 'Petugas Medis / Paramedis',
+      'icon': Icons.local_hospital_rounded,
+      'color': Color(0xFF10B981),
+    },
+    {
+      'code': 'POLRES-01',
+      'name': 'SPKT Polres Lhokseumawe (Patroli Presisi)',
+      'agency': 'police',
+      'defaultOfficer': 'Aipda Nazaruddin',
+      'defaultNip': '86051124',
+      'defaultRole': 'Petugas Patroli Lapangan',
+      'icon': Icons.shield_rounded,
+      'color': Color(0xFF8B5CF6),
+    },
+    {
       'code': 'POLSEK-01',
-      'name': 'Polsek Banda Sakti (Patroli Presisi)',
+      'name': 'Polsek Banda Sakti',
       'agency': 'police',
       'defaultOfficer': 'Bripka Hendra Kurniawan',
       'defaultNip': '89040312',
@@ -74,7 +94,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
     },
     {
       'code': 'POLSEK-02',
-      'name': 'Polsek Muara Satu (Patroli Presisi)',
+      'name': 'Polsek Muara Satu',
       'agency': 'police',
       'defaultOfficer': 'Briptu Ilham Saputra',
       'defaultNip': '95070188',
@@ -84,7 +104,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
     },
     {
       'code': 'POSKO-BPBD',
-      'name': 'Posko Induk TRC BPBD Kota',
+      'name': 'Posko Induk TRC BPBD Kota Lhokseumawe',
       'agency': 'disaster',
       'defaultOfficer': 'Ka. Regu Zulkifli',
       'defaultNip': '198809032014061003',
@@ -297,7 +317,7 @@ class _OfficerLoginScreenState extends State<OfficerLoginScreen> {
                             ),
                           ),
                           Text(
-                            'Portal Taktis Petugas Lapangan (7 Pos Kota)',
+                            'Portal Taktis Petugas Lapangan (9 Pos Kota)',
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 11.5,
                               color: Colors.grey[400],
