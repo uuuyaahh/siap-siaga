@@ -9,7 +9,7 @@ const seedIncidents = JSON.parse(
 
 const INCIDENT_LOCK_ID = 7312026;
 const BLOB_INCIDENTS_PREFIX = 'data/incidents';
-const BLOB_SNAPSHOT_PREFIX = 'data/incidents-v2-';
+const BLOB_SNAPSHOT_PREFIX = 'data/incidents-v3-';
 const BLOB_LEGACY_PATH = 'data/incidents.json';
 let schemaPromise;
 
