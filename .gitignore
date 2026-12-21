@@ -88,3 +88,4 @@ api/uploads/*
 /generate_icons.js
 /assets/
 /legacy_php/
+/*.txt
